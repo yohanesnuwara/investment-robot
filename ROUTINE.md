@@ -17,6 +17,8 @@ If `change_since_last_check_pct` is 30 or more in either direction, first find o
 
 ## 3. Decide
 
+Before the first decision of the day, read [`BACKGROUND.md`](BACKGROUND.md): what is normal for this stock, and what has moved it before.
+
 Think it through before choosing:
 
 - What is new since the last decision? Is the reason given then still true?

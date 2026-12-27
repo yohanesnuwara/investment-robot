@@ -10,6 +10,7 @@ The question it tries to answer: **does Claude do better than putting the $10 in
 |---|---|
 | Collect the price, news, company filings, earnings, analyst ratings, insider trades and wider market | The code (`look`) |
 | Weigh it all and decide | Claude, following [`ROUTINE.md`](ROUTINE.md) |
+| Know what is normal for the stock | [`BACKGROUND.md`](BACKGROUND.md), from 22 years of prices and a year of news |
 | Keep the limits, do the arithmetic, record the trade | The code (`buy`, `sell`, `hold`) |
 
 ## Limits
