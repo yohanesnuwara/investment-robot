@@ -221,8 +221,10 @@ def test_page_gets_forecasts_plan_and_lessons(world, cfg):
     world.predict(cfg)
     assert robot.page(cfg, world.files) == {"forecasts": 2, "plan": False}
     world.files.plan.write_text("# Plan\n")
+    world.files.practice.write_text("# Practice\n\n## Results\n\nGood.\n")
     robot.page(cfg, world.files)
     notes = world.notes()
+    assert notes["practice"] == "\nGood.\n"
     assert notes["plan"] == "# Plan\n" and notes["lessons"].startswith("# Lessons")
     assert [f["by"] for f in notes["forecasts"]] == ["simple", "claude"]
     json.dumps(notes, allow_nan=False)

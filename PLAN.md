@@ -13,11 +13,18 @@ First version, written on Sunday 27 December from the last close, $149.78. Claud
 | At the first check | Expected decision |
 |---|---|
 | Quiet: within 3% of $149.78, no important news | Buy about $5 |
-| Down 3% or more, and all solar stocks are down too | Buy about $5, because nothing changed at the company itself |
+| Down 3 to 5%, and all solar stocks are down too | Buy about $5, because nothing changed at the company itself |
+| Down 5% or more, for any reason | Wait at least a day (lesson L7) |
 | Down 3% or more on bad news about the company | Buy nothing yet, and read the news first |
 | Up 3% or more without news | Buy about $3. A jump is no reason to buy more or to wait for a fall |
 | Up 3% or more on real news, such as a large order | Buy about $5 if the news changes future profit |
 | No fresh price, or the news cannot be read | Hold |
+
+## What the practice on 2026 changed
+
+- **After a big fall, wait.** The first plan said to buy even then. In the practice, all three purchases right after a big fall lost money.
+- **One purchase, not several.** The helpers who spent nearly all their cash ended lower. At least $2 stays in cash.
+- **Be modest.** The helpers were not good at choosing the moment to buy, and there is no proof that Claude is better.
 
 ## What others think
 
@@ -27,7 +34,7 @@ First version, written on Sunday 27 December from the last close, $149.78. Claud
 - **Public bets:** in the last week, 10 people on StockTwits bet on a rise and 2 on a fall. That says little, because the split is almost the same for NVIDIA and Microsoft.
 - **Funds:** no useful recent figures found yet.
 
-Claude agrees with the analysts on the direction, but with less money. They were also positive while the stock fell by half.
+Claude does not buy because of the analysts (lesson L6). They were also positive while the stock fell by half.
 
 ## What would change the plan later
 

@@ -93,18 +93,18 @@ def account(market, rows, until):
 def morning(market, name, rows):
     """What was known at 08:45 New York time on the next day to decide."""
     stops = market.stops(name)
-    if len(rows) == len(stops):
-        return "FINISHED. There are no more days in this period."
-    day = stops[len(rows)]
-    at = market.days.index(day)
-    known = market.days[:at]
-    last = known[-1]
-    since = known[known.index(rows[-1]["day"]) :] if rows else known[-5:]
     lines = []
     if rows:
         r, moved = rows[-1], market.move(rows[-1]["day"])
         hit = "inside" if float(r["low"]) <= moved <= float(r["high"]) else "OUTSIDE"
         lines.append(f"RESULT {r['day']}: it moved {moved:+.1f}%, {hit} your range. You gave {r['up']}% for up.")
+    if len(rows) == len(stops):
+        return "\n".join(["FINISHED. There are no more days in this period."] + lines)
+    day = stops[len(rows)]
+    at = market.days.index(day)
+    known = market.days[:at]
+    last = known[-1]
+    since = known[known.index(rows[-1]["day"]) :] if rows else known[-5:]
     if len(rows) >= 5 and rows[-5]["action"] != "hold":
         r = rows[-5]
         change = (market.close(last) / market.price[r["day"]][0] - 1) * 100

@@ -93,6 +93,7 @@ footer{margin-top:32px;font-size:14px;color:var(--soft)}
 <div class="scroll"><table id="guesses"><thead><tr><th>Day</th><th>Stock</th><th>Forecast</th><th class="wide">What happened</th></tr></thead><tbody></tbody></table></div>
 </section>
 <section id="lessons" hidden></section>
+<section id="practice" class="text" hidden></section>
 <section id="log" hidden>
 <h2>Decisions</h2>
 <div class="scroll"><table id="recent"><thead><tr><th>When</th><th>Decision</th><th>Price</th><th class="wide">Why</th></tr></thead><tbody></tbody></table></div>
@@ -124,10 +125,11 @@ const row = (table, d) => {
 
 // Shows the plan and the lessons, which are Markdown files. Everything goes in as text, never as HTML.
 function inline(parent, text) {
-  for (const part of text.split(/(\*\*.+?\*\*|\[[^\]]+\]\(https:[^)\s]+\)|`[^`]+`)/)) {
+  for (const part of text.split(/(\*\*.+?\*\*|\[[^\]]+\]\([^)\s]+\)|`[^`]+`)/)) {
     const link = part.match(/^\[(.+)\]\((.+)\)$/);
     if (part.startsWith("**")) add(parent, "b", part.slice(2, -2));
-    else if (link) add(parent, "a", link[1]).href = link[2];
+    else if (link && link[2].startsWith("https:")) add(parent, "a", link[1]).href = link[2];
+    else if (link) parent.append(link[1].replaceAll("`", "")); // a file of the project
     else parent.append(part.replaceAll("`", ""));
   }
 }
@@ -162,6 +164,10 @@ function showLearning(d) {
       markdown(add(box, "div", null, "text"), lesson.slice(end));
     }
     $("lessons").hidden = false;
+  }
+  if (d.practice) {
+    markdown($("practice"), "# Practice on 2026\n" + d.practice);
+    $("practice").hidden = false;
   }
   const mine = (d.forecasts || []).filter(f => f.by === "claude").sort((a, b) => a.day < b.day ? 1 : a.day > b.day ? -1 : 0).slice(0, 15);
   const pct = (n, digits = 1) => (n < 0 ? "\u2212" : "+") + Math.abs(n).toFixed(digits) + "%";

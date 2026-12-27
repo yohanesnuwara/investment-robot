@@ -30,6 +30,7 @@ class Files:
     forecasts: Path = forecast.DEFAULT_PATH
     lessons: Path = forecast.LESSONS_PATH
     plan: Path = forecast.ROOT / "PLAN.md"
+    practice: Path = forecast.ROOT / "practice" / "README.md"
 
 
 def number(text):
@@ -187,12 +188,13 @@ def page(cfg, files=Files()):
     _, notes = records(cfg, files)
     results = forecast.results(forecast.read(files.forecasts), notes["closes"])
     days = sorted({r["day"] for r in results})[-20:]
-    plan = files.plan.read_text() if files.plan.exists() else ""
+    plan, practice = (f.read_text() if f.exists() else "" for f in (files.plan, files.practice))
     journal.add_page(
         notes,
         forecasts=[r for r in results if r["day"] in days],
         plan=plan,
         lessons=files.lessons.read_text(),
+        practice=practice.partition("\n## Results\n")[2],
         path=files.journal,
     )
     return {"forecasts": len(results), "plan": bool(plan)}

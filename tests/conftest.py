@@ -49,7 +49,7 @@ class World:
     def __init__(self, folder):
         self.trades_path, self.journal_path = folder / "trades.csv", folder / "data.json"
         self.files = robot.Files(
-            self.trades_path, self.journal_path, folder / "forecasts.csv", folder / "LESSONS.md", folder / "PLAN.md"
+            self.trades_path, self.journal_path, folder / "forecasts.csv", folder / "LESSONS.md", folder / "PLAN.md", folder / "practice.md"
         )
         self.files.lessons.write_text(LESSONS)
         self.quotes, self.posts = {}, []

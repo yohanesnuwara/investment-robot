@@ -67,9 +67,9 @@ def add_closes(data, symbol, closes, path=DEFAULT_PATH):
     _write(data, path)
 
 
-def add_page(data, *, forecasts, plan, lessons, path=DEFAULT_PATH):
+def add_page(data, *, forecasts, plan, lessons, practice, path=DEFAULT_PATH):
     """Adds what the chart page shows besides the decisions."""
-    data |= {"forecasts": forecasts, "plan": plan, "lessons": lessons}
+    data |= {"forecasts": forecasts, "plan": plan, "lessons": lessons, "practice": practice}
     _write(data, path)
 
 
