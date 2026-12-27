@@ -1,67 +1,100 @@
-"""Rebuilds what the robot owns and has spent from its own orders at Alpaca.
+"""The robot's fake-money account: every trade is one line in trades.csv and nothing else is stored."""
 
-Nothing is stored locally, so a restart or a fresh machine cannot lose or corrupt the record.
-"""
-
-from dataclasses import dataclass
-from datetime import date, datetime
-from decimal import Decimal
+import csv
+from dataclasses import astuple, dataclass, fields
+from datetime import date, datetime, timezone
+from decimal import Decimal, InvalidOperation
+from pathlib import Path
 from zoneinfo import ZoneInfo
 
 NEW_YORK = ZoneInfo("America/New_York")
-CLOSED = {"filled", "canceled", "expired", "rejected", "replaced"}
+DEFAULT_PATH = Path(__file__).resolve().parent.parent / "trades.csv"
+
+
+class LedgerError(ValueError):
+    pass
 
 
 @dataclass(frozen=True)
-class Order:
-    side: str
-    status: str
-    created_at: datetime
-    filled_at: datetime | None
-    filled_qty: Decimal
-    filled_price: Decimal
+class Trade:
+    time: datetime
+    symbol: str
+    side: str  # "buy" or "sell"
+    qty: Decimal
+    price: Decimal
+    reason: str
 
     @property
-    def filled_usd(self):
-        return self.filled_qty * self.filled_price
+    def usd(self):
+        return self.qty * self.price
+
+
+COLUMNS = [f.name for f in fields(Trade)]
 
 
 @dataclass(frozen=True)
 class Ledger:
     qty: Decimal
-    entry_price: Decimal | None  # average buy price of the shares held now
+    entry_price: Decimal | None  # price paid for the shares held now
     net_cash: Decimal  # money from sales minus money spent on buys
-    first_buy: Order | None
+    first_buy: Trade | None
     last_sale_at: datetime | None
-    has_open_order: bool
-    orders_by_day: dict[date, int]
+    trades_by_day: dict[date, int]
 
 
-def build(orders):
-    qty = cost = net_cash = Decimal(0)
-    first_buy = last_sale_at = None
+def build(trades, symbol):
+    """Adds up the trades, and stops at any line the robot could not have written."""
+    qty = net_cash = Decimal(0)
+    entry_price = first_buy = last_sale_at = previous = None
     by_day = {}
-    for o in sorted(orders, key=lambda o: o.created_at):
-        day = o.created_at.astimezone(NEW_YORK).date()
-        by_day[day] = by_day.get(day, 0) + 1
-        if o.filled_qty == 0:
-            continue
-        if o.side == "buy":
-            qty += o.filled_qty
-            cost += o.filled_usd
-            net_cash -= o.filled_usd
-            first_buy = first_buy or o
+    for number, t in enumerate(trades, start=1):
+        if t.symbol != symbol:
+            raise LedgerError(
+                f"trades.csv is for {t.symbol} but config.toml says {symbol}: "
+                "to test another stock, rename trades.csv so a new one is started"
+            )
+        if previous and t.time < previous:
+            raise LedgerError(f"trades.csv: trade {number} is older than the one before it")
+        if t.side == "buy" and qty == 0:
+            qty, entry_price, net_cash = t.qty, t.price, net_cash - t.usd
+            first_buy = first_buy or t
+        elif t.side == "sell" and t.qty == qty > 0:
+            qty, entry_price, net_cash = Decimal(0), None, net_cash + t.usd
+            last_sale_at = t.time
         else:
-            cost -= cost * o.filled_qty / qty if qty else 0
-            qty -= o.filled_qty
-            net_cash += o.filled_usd
-            last_sale_at = o.filled_at or o.created_at
-    return Ledger(
-        qty=qty,
-        entry_price=cost / qty if qty > 0 else None,
-        net_cash=net_cash,
-        first_buy=first_buy,
-        last_sale_at=last_sale_at,
-        has_open_order=any(o.status not in CLOSED for o in orders),
-        orders_by_day=by_day,
-    )
+            raise LedgerError(f"trades.csv: trade {number} ({t.side} {t.qty}) does not fit the {qty} shares held")
+        previous = t.time
+        day = t.time.astimezone(NEW_YORK).date()
+        by_day[day] = by_day.get(day, 0) + 1
+    return Ledger(qty, entry_price, net_cash, first_buy, last_sale_at, by_day)
+
+
+def read(path=DEFAULT_PATH):
+    if not path.exists():
+        return []
+    with open(path, newline="") as f:
+        rows = list(csv.reader(f))
+    if not rows or rows[0] != COLUMNS:
+        raise LedgerError(f"trades.csv must start with the line {','.join(COLUMNS)}")
+    trades = []
+    for number, row in enumerate(rows[1:], start=1):
+        try:
+            time, symbol, side, qty, price, reason = row
+            trade = Trade(datetime.fromisoformat(time), symbol, side, Decimal(qty), Decimal(price), reason)
+            ok = trade.time.tzinfo and all(n.is_finite() and n > 0 for n in (trade.qty, trade.price))
+        except (ValueError, InvalidOperation):
+            ok = False
+        if not ok:
+            raise LedgerError(f"trades.csv: trade {number} cannot be read: {row}")
+        trades.append(trade)
+    return trades
+
+
+def append(trade, path=DEFAULT_PATH):
+    is_new = not path.exists()
+    with open(path, "a", newline="") as f:
+        out = csv.writer(f, lineterminator="\n")
+        if is_new:
+            out.writerow(COLUMNS)
+        time, *rest = astuple(trade)
+        out.writerow([time.astimezone(timezone.utc).isoformat(timespec="seconds"), *rest])

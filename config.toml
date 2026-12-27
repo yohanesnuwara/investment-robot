@@ -1,4 +1,4 @@
-# Off switch. While this is false the robot places no orders at all, sells included.
+# Off switch. While this is false the robot makes no trades at all, sells included.
 enabled = true
 
 # The one stock the robot may trade, for example "AAPL". It refuses to run while this is empty.
@@ -14,8 +14,8 @@ take_profit_pct = 15
 # After a sale, wait this many days before buying again.
 rebuy_after_days = 5
 
-# A buy and a sell on the same day make two orders.
-max_orders_per_day = 2
+# A buy and a sell on the same day make two trades.
+max_trades_per_day = 2
 
 # Do nothing if the last known price is older than this.
 max_price_age_minutes = 15

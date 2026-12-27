@@ -31,7 +31,7 @@ def test_shipped_file_loads_once_a_stock_is_set(tmp_path):
         {"stop_loss_pct": 0},
         {"stop_loss_pct": 100},
         {"take_profit_pct": -1},
-        {"max_orders_per_day": 0},
+        {"max_trades_per_day": 0},
         {"rebuy_after_days": -1},
         {"enabled": "false"},
     ],
