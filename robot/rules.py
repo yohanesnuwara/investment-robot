@@ -7,7 +7,6 @@ from decimal import ROUND_DOWN, Decimal
 from .config import MIN_TRADE_USD
 from .ledger import NEW_YORK, Ledger
 
-OPENS, CLOSES = time(9, 30), time(16, 0)  # New York time
 SPLIT_ALARM_PCT = 30
 
 
@@ -16,6 +15,7 @@ class Quote:
     now: datetime
     price: Decimal
     price_at: datetime
+    hours: tuple[time, time] | None  # today's opening and closing time in New York, None if closed
 
 
 @dataclass(frozen=True)
@@ -34,9 +34,8 @@ def blocked(cfg, led: Ledger, q: Quote):
     if not cfg.enabled:
         return "the robot is switched off in config.toml"
     local = q.now.astimezone(NEW_YORK)
-    if local.weekday() >= 5 or not OPENS <= local.time() < CLOSES:
+    if not q.hours or not q.hours[0] <= local.time() < q.hours[1]:
         return "the market is closed"
-    # This also covers market holidays and early closes, when no new prices arrive.
     if q.now - q.price_at > timedelta(minutes=cfg.max_price_age_minutes):
         return f"the last price is too old ({q.price_at.isoformat()})"
     if led.trades_by_day.get(local.date(), 0) >= cfg.max_trades_per_day:

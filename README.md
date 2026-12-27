@@ -22,7 +22,7 @@ All numbers are in [`config.toml`](config.toml).
 - **$10 cap.** The code refuses a larger budget. Losses shrink the next buy and gains do not grow it, so all losses together cannot exceed the budget.
 - **One stock, two trades a day.**
 - **Off switch.** `enabled = false` in `config.toml` stops all trades, sells included.
-- **It stops when unsure.** The robot makes no trade if the market is closed, the last price is over 15 minutes old, or `trades.csv` does not add up.
+- **It stops when unsure.** The robot makes no trade if the market is closed (weekends, holidays and early closes included), the last price is over 15 minutes old, or `trades.csv` does not add up.
 
 ## Where things are kept
 

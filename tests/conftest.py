@@ -55,6 +55,13 @@ class World:
             known = query["symbol"] == ["TEST"]
             t = int((self.now - self.price_age).timestamp())
             return 200, {"c": self.price if known else 0, "t": t if known else 0}
+        if path == "/stock/market-holiday":
+            return 200, {
+                "data": [
+                    {"eventName": "Christmas", "atDate": "2026-12-25", "tradingHour": ""},
+                    {"eventName": "Christmas", "atDate": "2026-12-24", "tradingHour": "09:30-13:00"},
+                ]
+            }
         if path == "/company-news":
             stamp = int(self.now.timestamp())
             return 200, [

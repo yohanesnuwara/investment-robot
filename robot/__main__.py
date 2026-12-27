@@ -31,7 +31,8 @@ def run(command, cfg, source, reason=None, path=ledger.DEFAULT_PATH, now=None):
     now = now or datetime.now(timezone.utc)
     led = ledger.build(ledger.read(path), cfg.symbol)
     price, price_at = source.last_price(cfg.symbol)
-    quote = rules.Quote(now, price, price_at)
+    hours = source.market_hours(now.astimezone(ledger.NEW_YORK).date())
+    quote = rules.Quote(now, price, price_at, hours)
     if command == "sell":
         decision = rules.sell_early(cfg, led, quote, reason)
     else:

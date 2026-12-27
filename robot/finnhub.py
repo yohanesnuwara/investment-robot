@@ -1,12 +1,13 @@
-"""Prices and news from Finnhub. To use another source, write a class with the same two methods."""
+"""Prices, market hours and news from Finnhub. Another source needs a class with the same three methods."""
 
 import os
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, time, timedelta, timezone
 from decimal import Decimal
 
 import requests
 
 URL = "https://finnhub.io/api/v1"
+NORMAL_HOURS = "09:30-16:00"  # New York time
 
 
 class PriceError(RuntimeError):
@@ -40,6 +41,15 @@ class Finnhub:
         if not q.get("c") or not q.get("t"):
             raise PriceError(f"Finnhub has no price for {symbol}")
         return Decimal(q["c"]), from_unix(q["t"])
+
+    def market_hours(self, day):
+        """When the US market opens and closes on this New York date, or None if it stays closed."""
+        special = {d["atDate"]: d["tradingHour"] for d in self._get("/stock/market-holiday", exchange="US")["data"]}
+        hours = special.get(day.isoformat(), NORMAL_HOURS)
+        if day.weekday() >= 5 or not hours:
+            return None
+        opens, closes = hours.split("-")
+        return time.fromisoformat(opens), time.fromisoformat(closes)
 
     def news(self, symbol, now, days=3, limit=10):
         rows = self._get(

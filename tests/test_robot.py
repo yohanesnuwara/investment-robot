@@ -129,6 +129,9 @@ def test_no_trade_when_blocked(world, cfg, command, case, words):
         ("2026-07-01T13:30", True),
         ("2026-07-01T20:00", False),
         ("2026-07-04T15:00", False),  # Saturday
+        ("2026-12-24T17:59", True),  # closes early, at 13:00 in New York
+        ("2026-12-24T18:00", False),
+        ("2026-12-25T15:00", False),  # holiday
     ],
 )
 def test_market_hours_follow_new_york(world, cfg, utc, is_open):
