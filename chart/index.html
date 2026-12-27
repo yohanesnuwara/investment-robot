@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Robot trading chart</title>
-<meta name="claude:search" content="A trading journal and chart for an AI agent that trades one stock with ten dollars of fake money. It shows the latest decision and its reason, the price at each hourly check, the points where it bought and sold, and its result next to simply holding the stock. White and orange lines on deep blue, like a small stock-market dashboard.">
+<meta name="claude:search" content="A trading journal and chart for an AI agent that trades one stock with ten dollars of fake money. It shows the latest decision and its reason, the price at each hourly check, the points where it bought and sold, its result next to simply holding the stock, and the stock's past prices with the events that moved them. White and orange lines on deep blue, like a small stock-market dashboard.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300;400;600&display=swap">
 <style>
 :root{color-scheme:dark;--bg:#0a2540;--ink:#fff;--soft:#b9cbe0;--line:#294563;--claude:#e76624;--held:#338ced}
@@ -37,6 +37,18 @@ tr.trade td:nth-child(2){font-weight:600}
 .wide{width:60%}
 summary{cursor:pointer;padding:12px 0;min-height:44px}
 details{margin-top:24px}
+.note{font-size:14px}
+.ranges{display:flex;gap:8px;margin:10px 0 0}
+button{font:inherit;font-size:15px;min-height:44px;padding:0 16px;border-radius:22px;border:1px solid var(--line);background:none;color:var(--soft);cursor:pointer}
+button[aria-pressed=true]{background:#14365a;color:var(--ink)}
+button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+#past{height:clamp(240px,38vh,360px)}
+#events{margin:10px 0 0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,420px),1fr));column-gap:40px;counter-reset:n}
+#events li{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:0 8px;padding:8px 0;border-bottom:1px solid var(--line);font-size:15px;counter-increment:n}
+#events li::before{content:counter(n);font-weight:600}
+#events span{color:var(--soft)}
+#events b{font-weight:400;font-variant-numeric:tabular-nums}
+text.number{fill:var(--bg);stroke:none;font-weight:600}
 footer{margin-top:32px;font-size:14px;color:var(--soft)}
 @media(max-width:600px){thead{display:none}tr{display:grid;grid-template-columns:auto auto 1fr;padding:10px 0;border-bottom:1px solid var(--line)}td{border:0;padding:0 14px 0 0}td:last-child{grid-column:1/-1;min-width:0;padding-top:4px;color:var(--soft)}}
 [hidden]{display:none!important}
@@ -53,14 +65,23 @@ footer{margin-top:32px;font-size:14px;color:var(--soft)}
 </dl>
 <section id="charts" hidden>
 <h2>Price at each check</h2>
+<p class="note" id="average" hidden></p>
 <div class="plot"><svg id="price" tabindex="0" role="img" aria-label="Price at each check. Use the left and right arrow keys to read values."></svg><div class="tip" hidden></div></div>
 <h2>What the $10 is worth</h2>
 <div class="plot"><svg id="value" tabindex="0" role="img" aria-label="Value of Claude's ten dollars next to just holding. Use the left and right arrow keys to read values."></svg><div class="tip" hidden></div></div>
+</section>
+<section id="history" hidden>
+<h2>Ormat's price before and since the start</h2>
+<div class="ranges" id="ranges"><button type="button" id="r1" aria-pressed="true">1 year</button><button type="button" id="r5" aria-pressed="false">5 years</button><button type="button" id="r22" aria-pressed="false">Since 2004</button></div>
+<div class="plot"><svg id="past" tabindex="0" role="img" aria-label="Past prices of the stock. Use the left and right arrow keys to read values."></svg><div class="tip" hidden></div></div>
+<ol id="events"></ol>
+</section>
+<section id="log" hidden>
 <h2>Decisions</h2>
 <div class="scroll"><table id="recent"><thead><tr><th>When</th><th>Decision</th><th>Price</th><th class="wide">Why</th></tr></thead><tbody></tbody></table></div>
 <details id="older" hidden><summary>Earlier decisions</summary><div class="scroll"><table id="earlier"><thead><tr><th>When</th><th>Decision</th><th>Price</th><th class="wide">Why</th></tr></thead><tbody></tbody></table></div></details>
 </section>
-<footer>Fake money, real prices from Finnhub. "Just holding" means putting the whole $10 in at the first check and never selling. The page updates about once an hour while the US market is open. Times are in your own time zone. Not financial advice.</footer>
+<footer>Fake money, real prices from Finnhub. Past prices up to 24 December 2026 come from the open dataset yahoo-finance-data by defeatbeta (ODC-By), without dividends. "Just holding" means putting the whole $10 in at the first check and never selling. The page updates about once an hour while the US market is open. Times are in your own time zone. Not financial advice.</footer>
 </main>
 <script>
 {
@@ -81,38 +102,41 @@ const row = (table, d) => {
   for (const c of [when(d.time), did[d.action](d), usd(d.price), d.reason]) tr.insertCell().textContent = c;
 };
 const ticks = (lo, hi) => {
-  const raw = (hi - lo) / 4, p = 10 ** Math.floor(Math.log10(raw)), step = [1, 2, 5, 10].map(m => m * p).find(s => s >= raw);
+  const raw = (hi - lo) / 4, p = 10 ** Math.floor(Math.log10(raw)), step = [1, 2, 2.5, 5, 10].map(m => m * p).find(s => s >= raw);
   const out = [];
   for (let v = Math.ceil(lo / step) * step; v <= hi + 1e-9; v += step) out.push(v);
   return out;
 };
 
+const clock = {day: "numeric", month: "short", hour: "2-digit", minute: "2-digit"}, day = {day: "numeric", month: "short"};
+
 // One chart: lines over evenly spaced checks, so nights and weekends leave no gaps.
-function plot(svg, d, series, refs, marks, minSpan) {
+function plot(svg, d, series, refs, marks, minSpan, tick = day, full = clock) {
   const n = d.decisions.length, tip = svg.nextElementSibling;
   let at = -1, move = () => {};
   const draw = () => {
     svg.replaceChildren();
-    const W = svg.clientWidth, H = svg.clientHeight, L = 52, R = 14, T = 12, B = 26;
+    const W = svg.clientWidth, H = svg.clientHeight, L = 52, R = 14, B = 26;
+    const room = marks.some(m => m.side) ? 36 : 0, T = 12 + room; // space for the Bought and Sold labels
     const all = series.flatMap(s => d.decisions.map(c => c[s.k])).concat(refs.map(r => r.v));
     let lo = Math.min(...all), hi = Math.max(...all);
     const pad = Math.max((hi - lo) * 0.08, (minSpan * hi - (hi - lo)) / 2);
     lo -= pad; hi += pad;
     const x = i => n === 1 ? (L + W - R) / 2 : L + 6 + i * (W - L - R - 12) / (n - 1);
-    const y = v => T + (hi - v) * (H - T - B) / (hi - lo);
-    const digits = hi - lo < 4 ? 2 : 0;
-    for (const v of ticks(lo, hi)) {
+    const y = v => T + (hi - v) * (H - T - B - room) / (hi - lo);
+    const levels = ticks(lo, hi), digits = levels.some(v => Math.abs(v - Math.round(v)) > 1e-6) ? 2 : 0;
+    for (const v of levels) {
       put(svg, "line", {x1: L, x2: W - R, y1: y(v), y2: y(v), stroke: "var(--line)"});
       put(svg, "text", {x: L - 8, y: y(v) + 4, "text-anchor": "end"}, "$" + v.toFixed(digits));
     }
     let last = "", edge = -99;
     d.decisions.forEach((c, i) => {
-      const day = when(c.time, {day: "numeric", month: "short"});
-      if (day !== last && x(i) - edge > 62 && x(i) < W - 24) {
-        put(svg, "text", {x: x(i), y: H - 6, "text-anchor": n === 1 ? "middle" : "start"}, day);
+      const name = when(c.time, tick);
+      if (name !== last && x(i) - edge > 62 && x(i) < W - 34) {
+        put(svg, "text", {x: x(i), y: H - 6, "text-anchor": n === 1 ? "middle" : "start"}, name);
         edge = x(i);
       }
-      last = day;
+      last = name;
     });
     for (const r of refs) {
       put(svg, "line", {x1: L, x2: W - R, y1: y(r.v), y2: y(r.v), stroke: "var(--soft)", "stroke-width": 1.5, "stroke-dasharray": "6 4"});
@@ -122,11 +146,15 @@ function plot(svg, d, series, refs, marks, minSpan) {
       put(svg, "circle", {cx: x(n - 1), cy: y(d.decisions[n - 1][s.k]), r: s.width + 2, fill: s.color});
     }
     for (const m of marks) {
+      if (m.number) {
+        put(svg, "circle", {cx: x(m.i), cy: y(m.price), r: 10, fill: "var(--ink)", stroke: "var(--bg)", "stroke-width": 2});
+        put(svg, "text", {class: "number", x: x(m.i), y: y(m.price) + 4.5, "text-anchor": "middle"}, m.number);
+        continue;
+      }
       const up = m.side === "buy", cx = x(m.i), cy = y(m.price), s = up ? 1 : -1;
       put(svg, "path", {d: `M${cx} ${cy + 5 * s}l8 ${14 * s}h-16z`, fill: "var(--claude)", stroke: "var(--bg)", "stroke-width": 2});
       put(svg, "text", {class: "strong", x: cx, y: cy + (up ? 34 : -25), "text-anchor": cx < L + 30 ? "start" : cx > W - 40 ? "end" : "middle"}, up ? "Bought" : "Sold");
     }
-    for (const r of refs) put(svg, "text", {x: L + 6, y: H - B - 8}, r.name + " " + usd(r.v) + " (dashed line)");
     const cross = put(svg, "line", {y1: T, y2: H - B, stroke: "var(--soft)", visibility: "hidden"});
     move = i => {
       at = i;
@@ -136,7 +164,7 @@ function plot(svg, d, series, refs, marks, minSpan) {
       cross.setAttribute("x1", x(i)); cross.setAttribute("x2", x(i));
       tip.replaceChildren();
       const c = d.decisions[i], head = document.createElement("span");
-      head.textContent = when(c.time);
+      head.textContent = when(c.time, full);
       tip.append(head);
       for (const s of series.concat(refs)) {
         const line = document.createElement("div"), b = document.createElement("b"), name = document.createElement("span");
@@ -164,13 +192,14 @@ function plot(svg, d, series, refs, marks, minSpan) {
   };
   const sizes = new ResizeObserver(draw);
   sizes.observe(svg);
+  return () => sizes.disconnect();
 }
 
 function show(d) {
   const all = d.decisions, c = all[all.length - 1];
   if (!c) {
     $("title").textContent = `Claude is waiting to start with ${d.company}`;
-    $("why").textContent = `It has ${usd(d.budget)} of fake money. The first decision comes when the US market opens, and the charts start then.`;
+    $("why").textContent = `It has ${usd(d.budget)} of fake money. The first decision comes when the US market opens, and its own charts start then.`;
     return;
   }
   const gap = c.claude - c.just_holding;
@@ -180,18 +209,57 @@ function show(d) {
   $("kprice").textContent = usd(c.price);
   $("kclaude").textContent = usd(c.claude);
   $("kheld").textContent = usd(c.just_holding);
-  for (const id of ["figures", "charts"]) $(id).hidden = false;
+  for (const id of ["figures", "charts", "log"]) $(id).hidden = false;
   const newest = [...all].reverse();
   for (const x of newest.slice(0, 14)) row($("recent"), x);
   for (const x of newest.slice(14)) row($("earlier"), x);
   $("older").hidden = all.length <= 14;
   const marks = all.map((x, i) => ({side: x.action, price: x.price, i})).filter(m => m.side !== "hold");
   const refs = d.account.average_price ? [{name: "Average buy price", v: d.account.average_price}] : [];
+  if (refs.length) $("average").textContent = `Dashed line: average buy price ${usd(refs[0].v)}`;
+  $("average").hidden = !refs.length;
   plot($("price"), d, [{k: "price", name: "Price", color: "var(--ink)", width: 2}], refs, marks, 0.04);
   plot($("value"), d, [{k: "just_holding", name: "Just holding", color: "var(--held)", width: 4}, {k: "claude", name: "Claude", color: "var(--claude)", width: 2}], [], [], 0.04);
 }
 
-fetch("data.json").then(r => { if (!r.ok) throw Error(r.status); return r.json(); }).then(show).catch(e => {
+// Past prices, continued with the last check of each later day.
+function showHistory(h, d) {
+  const end = h.daily[h.daily.length - 1][0], later = new Map();
+  for (const c of d.decisions) if (c.time.slice(0, 10) > end) later.set(c.time.slice(0, 10), c.price);
+  const since = [...later], utc = {timeZone: "UTC"}, year = {...utc, year: "numeric"}, whole = {...utc, day: "numeric", month: "short", year: "numeric"};
+  const from = +end.slice(0, 4) - 5 + end.slice(4);
+  const ranges = {
+    r1: [h.daily, {...utc, month: "short", year: "2-digit"}],
+    r5: [h.weekly.filter(p => p[0] >= from), year],
+    r22: [h.weekly, year],
+  };
+  let stop = () => {};
+  const pick = id => {
+    stop();
+    for (const b of $("ranges").children) b.setAttribute("aria-pressed", b.id === id);
+    const points = ranges[id][0].concat(since).map(([time, price]) => ({time, price}));
+    const marks = id === "r1" ? h.events.map((e, k) => ({number: k + 1, i: points.findIndex(p => p.time === e.date), price: points.find(p => p.time === e.date).price})) : [];
+    $("events").hidden = id !== "r1";
+    stop = plot($("past"), {decisions: points}, [{k: "price", name: "Price", color: "var(--ink)", width: 2}], [], marks, 0.04, ranges[id][1], whole);
+  };
+  for (const e of h.events) {
+    const li = document.createElement("li"), what = document.createElement("div"), date = document.createElement("span"), move = document.createElement("b");
+    date.textContent = when(e.date, {...utc, ...day}) + " ";
+    what.append(date, e.text);
+    move.textContent = (e.move > 0 ? "+" : "\u2212") + Math.abs(e.move).toFixed(1) + "%";
+    li.append(what, move);
+    $("events").append(li);
+  }
+  for (const b of $("ranges").children) b.onclick = () => pick(b.id);
+  $("history").hidden = false;
+  pick("r1");
+}
+
+const load = name => fetch(name).then(r => { if (!r.ok) throw Error(r.status); return r.json(); });
+load("data.json").then(d => {
+  show(d);
+  load("history.json").then(h => showHistory(h, d)).catch(e => console.error(e));
+}).catch(e => {
   $("title").textContent = "The chart could not be loaded";
   $("why").textContent = "Reload the page. If it still fails, ask Claude to publish the chart again.";
   console.error(e);

@@ -3,3 +3,4 @@ __pycache__/
 .venv/
 .env
 chart/data.json
+chart/history.json

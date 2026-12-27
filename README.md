@@ -27,6 +27,7 @@ Claude cannot break these, because the code refuses:
 
 - `trades.csv` is the account: one line for every fake trade. It appears after the first one.
 - `chart/data.json` is the journal: every decision with its reason, holds included. It is published with a private chart page and not here, because it holds a price for every check and those belong to Finnhub.
+- `chart/history.json` holds past prices from the open dataset [yahoo-finance-data](https://huggingface.co/datasets/defeatbeta/yahoo-finance-data) and the events that moved them. It is kept with the chart page too.
 
 Prices, news and company data come from [Finnhub](https://finnhub.io). Only `robot/finnhub.py` knows about it, so another source can replace it.
 
