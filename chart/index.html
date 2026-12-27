@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Robot trading chart</title>
-<meta name="claude:search" content="A trading journal and chart for an AI agent that trades one stock with ten dollars of fake money. It shows the latest decision and its reason, the price at each hourly check, the points where it bought and sold, and its result next to simply holding the stock. White and orange lines on deep blue, like a small stock-market dashboard.">
+<title>Impact trading chart</title>
+<meta name="claude:search" content="A trading journal and chart for an AI agent that practises impact investing in one stock with ten dollars of fake money. It shows the latest daily decision and its reason, whether the impact reason still holds, the result next to simply holding the stock, the tons of CO2 the company says it avoids each year, and open concerns. White and orange lines on deep blue.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300;400;600&display=swap">
 <style>
 :root{color-scheme:dark;--bg:#0a2540;--ink:#fff;--soft:#b9cbe0;--line:#294563;--claude:#e76624;--held:#338ced}
@@ -14,7 +14,7 @@ main{max-width:1240px;margin:auto;padding:clamp(24px,4vw,48px) max(16px,4vw)}
 h1{font-weight:300;font-size:clamp(32px,6vw,52px);line-height:1.08;margin:0 0 10px;text-wrap:balance}
 h2{font-weight:600;font-size:17px;margin:36px 0 4px}
 p{margin:0;color:var(--soft);max-width:70ch;font-size:17px}
-dl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin:26px 0 0;border-top:1px solid var(--line);padding-top:16px}
+dl{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin:26px 0 0;border-top:1px solid var(--line);padding-top:16px}
 dt{color:var(--soft);font-size:14px;line-height:1.3}
 dd{margin:2px 0 0;font-size:clamp(24px,5vw,34px);font-weight:300;line-height:1.2}
 .key{display:inline-block;width:16px;height:3px;border-radius:2px;vertical-align:middle;margin-right:7px}
@@ -37,8 +37,19 @@ tr.trade td:nth-child(2){font-weight:600}
 .wide{width:60%}
 summary{cursor:pointer;padding:12px 0;min-height:44px}
 details{margin-top:24px}
+a{color:inherit;text-underline-offset:3px}
+.bars{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:10px;max-width:760px}
+.bars li{display:grid;grid-template-columns:44px minmax(0,1fr);align-items:center;font-variant-numeric:tabular-nums}
+.bars div{display:flex;align-items:center;gap:10px}
+.bars i{flex:none;height:22px;background:var(--soft);border-radius:0 4px 4px 0;max-width:calc(100% - 100px)}
+.bars small,.note{font-size:14px;color:var(--soft)}
+.bars small{grid-column:2}
+.note{margin-top:10px}
+h2+.note{margin-top:0}
+.concerns{margin:8px 0 0;padding:0;list-style:none;display:grid;gap:12px;max-width:70ch;color:var(--soft)}
+.concerns b{color:var(--ink);font-weight:600}
 footer{margin-top:32px;font-size:14px;color:var(--soft)}
-@media(max-width:600px){thead{display:none}tr{display:grid;grid-template-columns:auto auto 1fr;padding:10px 0;border-bottom:1px solid var(--line)}td{border:0;padding:0 14px 0 0}td:last-child{grid-column:1/-1;min-width:0;padding-top:4px;color:var(--soft)}}
+@media(max-width:600px){dl{grid-template-columns:repeat(2,minmax(0,1fr))}thead{display:none}tr{display:grid;grid-template-columns:auto auto 1fr;padding:10px 0;border-bottom:1px solid var(--line)}td{border:0;padding:0 14px 0 0}td:last-child{grid-column:1/-1;min-width:0;padding-top:4px;color:var(--soft)}}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -47,20 +58,30 @@ footer{margin-top:32px;font-size:14px;color:var(--soft)}
 <h1 id="title">Loading the chart</h1>
 <p id="why"></p>
 <dl id="figures" hidden>
-<div><dt>Last price</dt><dd id="kprice"></dd></div>
 <div><dt><i class="key" style="background:var(--claude)"></i>Claude</dt><dd id="kclaude"></dd></div>
 <div><dt><i class="key" style="background:var(--held)"></i>Just holding</dt><dd id="kheld"></dd></div>
+<div><dt>Last price</dt><dd id="kprice"></dd></div>
+<div><dt>Impact reason</dt><dd id="kimpact"></dd></div>
 </dl>
+<section id="impact" hidden>
+<h2>Tons of CO₂ avoided each year</h2>
+<p id="reason"></p>
+<ul class="bars" id="years"></ul>
+<p class="note">Ormat's own estimate, compared with the local power grid. The $10 is fake, so it adds nothing to these numbers.</p>
+<h2>Open concerns</h2>
+<ul class="concerns" id="concerns"></ul>
+</section>
 <section id="charts" hidden>
-<h2>Price at each check</h2>
-<div class="plot"><svg id="price" tabindex="0" role="img" aria-label="Price at each check. Use the left and right arrow keys to read values."></svg><div class="tip" hidden></div></div>
+<h2>Price at each decision</h2>
+<p class="note" id="average" hidden></p>
+<div class="plot"><svg id="price" tabindex="0" role="img" aria-label="Price at each decision. Use the left and right arrow keys to read values."></svg><div class="tip" hidden></div></div>
 <h2>What the $10 is worth</h2>
 <div class="plot"><svg id="value" tabindex="0" role="img" aria-label="Value of Claude's ten dollars next to just holding. Use the left and right arrow keys to read values."></svg><div class="tip" hidden></div></div>
 <h2>Decisions</h2>
 <div class="scroll"><table id="recent"><thead><tr><th>When</th><th>Decision</th><th>Price</th><th class="wide">Why</th></tr></thead><tbody></tbody></table></div>
 <details id="older" hidden><summary>Earlier decisions</summary><div class="scroll"><table id="earlier"><thead><tr><th>When</th><th>Decision</th><th>Price</th><th class="wide">Why</th></tr></thead><tbody></tbody></table></div></details>
 </section>
-<footer>Fake money, real prices from Finnhub. "Just holding" means putting the whole $10 in at the first check and never selling. The page updates about once an hour while the US market is open. Times are in your own time zone. Not financial advice.</footer>
+<footer>Fake money, real prices from Finnhub. "Just holding" means putting the whole $10 in at the first decision and never selling. The page updates once a day while the US market is open. Times are in your own time zone. Not financial advice.</footer>
 </main>
 <script>
 {
@@ -75,10 +96,11 @@ const put = (parent, tag, attrs, text) => {
   return e;
 };
 const did = {buy: d => "Bought " + usd(d.usd), sell: d => "Sold " + usd(d.usd), hold: () => "No change"};
+const doubt = d => d.impact === "holds" ? "" : ` (impact ${d.impact})`;
 const row = (table, d) => {
   const tr = table.tBodies[0].insertRow();
   if (d.action !== "hold") tr.className = "trade";
-  for (const c of [when(d.time), did[d.action](d), usd(d.price), d.reason]) tr.insertCell().textContent = c;
+  for (const c of [when(d.time), did[d.action](d) + doubt(d), usd(d.price), d.reason]) tr.insertCell().textContent = c;
 };
 const ticks = (lo, hi) => {
   const raw = (hi - lo) / 4, p = 10 ** Math.floor(Math.log10(raw)), step = [1, 2, 5, 10].map(m => m * p).find(s => s >= raw);
@@ -93,13 +115,14 @@ function plot(svg, d, series, refs, marks, minSpan) {
   let at = -1, move = () => {};
   const draw = () => {
     svg.replaceChildren();
-    const W = svg.clientWidth, H = svg.clientHeight, L = 52, R = 14, T = 12, B = 26;
+    const W = svg.clientWidth, H = svg.clientHeight, L = 52, R = 14, B = 26;
+    const room = marks.length ? 36 : 0, T = 12 + room; // space for the Bought and Sold labels
     const all = series.flatMap(s => d.decisions.map(c => c[s.k])).concat(refs.map(r => r.v));
     let lo = Math.min(...all), hi = Math.max(...all);
     const pad = Math.max((hi - lo) * 0.08, (minSpan * hi - (hi - lo)) / 2);
     lo -= pad; hi += pad;
     const x = i => n === 1 ? (L + W - R) / 2 : L + 6 + i * (W - L - R - 12) / (n - 1);
-    const y = v => T + (hi - v) * (H - T - B) / (hi - lo);
+    const y = v => T + (hi - v) * (H - T - B - room) / (hi - lo);
     const digits = hi - lo < 4 ? 2 : 0;
     for (const v of ticks(lo, hi)) {
       put(svg, "line", {x1: L, x2: W - R, y1: y(v), y2: y(v), stroke: "var(--line)"});
@@ -126,7 +149,6 @@ function plot(svg, d, series, refs, marks, minSpan) {
       put(svg, "path", {d: `M${cx} ${cy + 5 * s}l8 ${14 * s}h-16z`, fill: "var(--claude)", stroke: "var(--bg)", "stroke-width": 2});
       put(svg, "text", {class: "strong", x: cx, y: cy + (up ? 34 : -25), "text-anchor": cx < L + 30 ? "start" : cx > W - 40 ? "end" : "middle"}, up ? "Bought" : "Sold");
     }
-    for (const r of refs) put(svg, "text", {x: L + 6, y: H - B - 8}, r.name + " " + usd(r.v) + " (dashed line)");
     const cross = put(svg, "line", {y1: T, y2: H - B, stroke: "var(--soft)", visibility: "hidden"});
     move = i => {
       at = i;
@@ -180,6 +202,7 @@ function show(d) {
   $("kprice").textContent = usd(c.price);
   $("kclaude").textContent = usd(c.claude);
   $("kheld").textContent = usd(c.just_holding);
+  $("kimpact").textContent = {holds: "Holds", weaker: "Weaker", broken: "Broken"}[c.impact];
   for (const id of ["figures", "charts"]) $(id).hidden = false;
   const newest = [...all].reverse();
   for (const x of newest.slice(0, 14)) row($("recent"), x);
@@ -187,11 +210,40 @@ function show(d) {
   $("older").hidden = all.length <= 14;
   const marks = all.map((x, i) => ({side: x.action, price: x.price, i})).filter(m => m.side !== "hold");
   const refs = d.account.average_price ? [{name: "Average buy price", v: d.account.average_price}] : [];
+  if (refs.length) $("average").textContent = `Dashed line: average buy price ${usd(refs[0].v)}`;
+  $("average").hidden = !refs.length;
   plot($("price"), d, [{k: "price", name: "Price", color: "var(--ink)", width: 2}], refs, marks, 0.04);
   plot($("value"), d, [{k: "just_holding", name: "Just holding", color: "var(--held)", width: 4}, {k: "claude", name: "Claude", color: "var(--claude)", width: 2}], [], [], 0.04);
 }
 
-fetch("data.json").then(r => { if (!r.ok) throw Error(r.status); return r.json(); }).then(show).catch(e => {
+function showImpact(d) {
+  const link = (url, text) => {
+    const a = document.createElement("a");
+    a.href = url; a.target = "_blank"; a.rel = "noopener"; a.textContent = text;
+    return a;
+  };
+  const most = Math.max(...d.years.map(y => y.tons));
+  $("reason").textContent = d.reason;
+  for (const y of d.years) {
+    const li = document.createElement("li"), line = document.createElement("div"), bar = document.createElement("i");
+    bar.style.width = `calc((100% - 100px) * ${y.tons / most})`;
+    line.append(bar, link(y.source, (y.tons / 1e6).toFixed(2) + " million"));
+    li.append(y.year, line);
+    if (y.note) { const s = document.createElement("small"); s.textContent = y.note; li.append(s); }
+    $("years").append(li);
+  }
+  for (const c of d.concerns) {
+    const li = document.createElement("li"), b = document.createElement("b");
+    b.textContent = c.place + ". ";
+    li.append(b, c.text + " ", link(c.source, "Source, " + when(c.date, {day: "numeric", month: "short", year: "numeric"})));
+    $("concerns").append(li);
+  }
+  $("impact").hidden = false;
+}
+
+const load = name => fetch(name).then(r => { if (!r.ok) throw Error(r.status); return r.json(); });
+load("impact.json").then(showImpact).catch(e => console.error(e));
+load("data.json").then(show).catch(e => {
   $("title").textContent = "The chart could not be loaded";
   $("why").textContent = "Reload the page. If it still fails, ask Claude to publish the chart again.";
   console.error(e);

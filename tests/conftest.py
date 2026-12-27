@@ -34,10 +34,10 @@ class World:
         self.asked = []
         journal.start(make_cfg(), "Test Co", self.journal_path)
 
-    def do(self, cfg, action, usd=None, reason="because"):
+    def do(self, cfg, action, usd=None, reason="because", impact="holds"):
         usd = usd and Decimal(str(usd))
         return robot.decide(
-            cfg, finnhub.Finnhub(), action, reason, usd, self.now, self.trades_path, self.journal_path
+            cfg, finnhub.Finnhub(), action, reason, impact, usd, self.now, self.trades_path, self.journal_path
         )
 
     def look(self, cfg):

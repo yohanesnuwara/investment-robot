@@ -32,6 +32,9 @@ def main(argv=None):
     hold = sub.add_parser("hold", help="change nothing, and note why")
     for command in (buy, sell, hold):
         command.add_argument("--reason", required=True)
+        command.add_argument(
+            "--impact", required=True, choices=journal.IMPACT, help="does the reason in IMPACT.md still hold?"
+        )
     sub.add_parser("start", help="start an empty decision journal").add_argument("company")
     args = parser.parse_args(argv)
 
@@ -42,7 +45,7 @@ def main(argv=None):
         elif args.command == "look":
             result = look(cfg, Finnhub())
         else:
-            result = decide(cfg, Finnhub(), args.command, args.reason, getattr(args, "usd", None))
+            result = decide(cfg, Finnhub(), args.command, args.reason, args.impact, getattr(args, "usd", None))
     except ERRORS as e:
         print(f"{'refused' if isinstance(e, limits.Refused) else 'error'}: {e}", file=sys.stderr)
         return 1
@@ -78,18 +81,34 @@ def look(cfg, source, now=None, trades_path=ledger.DEFAULT_PATH, journal_path=jo
             "total_usd": round(led.value(q.price), 2),
             "trades_left_today": limits.trades_left(cfg, led, q),
         },
-        "last_decisions": past[-8:],
+        "earlier_decisions": look_back(past, float(q.price)),
     }
     # Outside market hours nothing can be decided, so the rest is not worth fetching.
     return result if closed else result | source.background(cfg.symbol, now)
 
 
+def look_back(past, price):
+    """Every trade and the last ten decisions, each with what the price has done since."""
+    shown = [d for i, d in enumerate(past) if d["action"] != "hold" or i >= len(past) - 10]
+    return [d | {"price_change_since_pct": round((price / d["price"] - 1) * 100, 2)} for d in shown]
+
+
 def decide(
-    cfg, source, action, reason, usd=None, now=None, trades_path=ledger.DEFAULT_PATH, journal_path=journal.DEFAULT_PATH
+    cfg,
+    source,
+    action,
+    reason,
+    impact,
+    usd=None,
+    now=None,
+    trades_path=ledger.DEFAULT_PATH,
+    journal_path=journal.DEFAULT_PATH,
 ):
     now = now or datetime.now(timezone.utc)
     if not reason.strip():
         raise limits.Refused("every decision needs a reason")
+    if action == "buy" and impact == "broken":
+        raise limits.Refused("the impact reason is broken, so there is no reason to buy more")
     trades = ledger.read(trades_path)
     led, notes = ledger.build(trades, cfg), journal.read(cfg, trades, journal_path)
     q = quote(cfg, source, now)
@@ -100,7 +119,7 @@ def decide(
         trade = ledger.Trade(now, cfg.symbol, action, limits.shares_for(cfg, led, q, action, usd), q.price, reason)
         ledger.append(trade, trades_path)
         led, usd = ledger.build(ledger.read(trades_path), cfg), trade.usd
-    journal.add(notes, now=now, price=q.price, action=action, usd=usd, reason=reason, led=led, path=journal_path)
+    journal.add(notes, now=now, price=q.price, action=action, usd=usd, reason=reason, impact=impact, led=led, path=journal_path)
     return notes["decisions"][-1] | {"cash_usd": round(led.cash, 2), "shares": led.shares}
 
 

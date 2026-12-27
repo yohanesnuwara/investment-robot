@@ -8,6 +8,8 @@ import json
 from decimal import Decimal
 from pathlib import Path
 
+# Does the reason in IMPACT.md for owning the company still hold?
+IMPACT = ("holds", "weaker", "broken")
 DEFAULT_PATH = Path(__file__).resolve().parent.parent / "chart" / "data.json"
 
 
@@ -38,7 +40,7 @@ def read(cfg, trades, path=DEFAULT_PATH):
     return data
 
 
-def add(data, *, now, price, action, usd, reason, led, path=DEFAULT_PATH):
+def add(data, *, now, price, action, usd, reason, impact, led, path=DEFAULT_PATH):
     """Notes a decision, and the account next to putting the whole budget in at the first check."""
     first = Decimal(str(data["decisions"][0]["price"])) if data["decisions"] else price
     data["decisions"].append(
@@ -48,6 +50,7 @@ def add(data, *, now, price, action, usd, reason, led, path=DEFAULT_PATH):
             "action": action,
             "usd": usd and round(float(usd), 2),
             "reason": reason,
+            "impact": impact,
             "claude": round(float(led.value(price)), 4),
             "just_holding": round(float(Decimal(str(data["budget"])) * price / first), 4),
         }

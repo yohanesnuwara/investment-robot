@@ -67,7 +67,7 @@ def test_look_shows_everything_and_changes_nothing(world, cfg):
     world.price = 110
     seen = world.look(cfg)
     assert seen["can_act_now"] and seen["change_since_last_check_pct"] == 10
-    assert seen["last_decisions"][-1]["reason"] == "cheap"
+    assert seen["earlier_decisions"][-1]["reason"] == "cheap"
     assert [n["headline"] for n in seen["news"]] == [f"Headline {n}" for n in range(15)]
     assert seen["figures"]["beta"] == Decimal("0.9")
     assert seen["filings"] == [{"form": "8-K", "date": "2026-02-20", "url": "https://sec.test/x"}]
@@ -158,7 +158,7 @@ def test_a_reason_is_required_and_kept_exactly(world, cfg):
         world.do(cfg, "hold", reason="  ")
     reason = 'said "stop", then\nmore, <b>é</b>'
     world.do(cfg, "buy", 5, reason=reason)
-    assert world.look(cfg)["last_decisions"][-1]["reason"] == reason
+    assert world.look(cfg)["earlier_decisions"][-1]["reason"] == reason
 
 
 def test_problems_with_the_price_stop_the_robot(world, cfg):
@@ -223,7 +223,35 @@ def test_damaged_record_stops_the_robot(world, cfg, line):
     assert world.trades() == [line]
 
 
-@pytest.mark.parametrize("argv", [["buy", "--reason", "x"], ["sell", "--reason", "x"], ["hold"], ["buy", "--usd", "x"]])
+def test_look_back_keeps_old_trades_and_says_what_the_price_did(world, cfg):
+    world.do(cfg, "buy", 5, reason="first")
+    for _ in range(12):
+        world.price += 10
+        world.do(cfg, "hold")
+    seen = world.look(cfg)["earlier_decisions"]
+    assert len(seen) == 11 and seen[0]["reason"] == "first"
+    assert (seen[0]["price_change_since_pct"], seen[-1]["price_change_since_pct"]) == (120, 0)
+
+
+def test_impact_is_recorded_and_a_broken_one_stops_buying(world, cfg):
+    world.do(cfg, "buy", 5, impact="weaker")
+    with pytest.raises(Refused, match="impact reason is broken"):
+        world.do(cfg, "buy", 5, impact="broken")
+    world.do(cfg, "sell", impact="broken")
+    assert [(d["action"], d["impact"]) for d in world.notes()["decisions"]] == [("buy", "weaker"), ("sell", "broken")]
+
+
+@pytest.mark.parametrize(
+    "argv",
+    [
+        ["buy", "--reason", "x", "--impact", "holds"],
+        ["sell", "--reason", "x", "--impact", "holds"],
+        ["hold", "--impact", "holds"],
+        ["hold", "--reason", "x"],
+        ["hold", "--reason", "x", "--impact", "maybe"],
+        ["buy", "--usd", "x", "--reason", "x", "--impact", "holds"],
+    ],
+)
 def test_incomplete_commands_are_refused(argv):
     with pytest.raises(SystemExit):
         robot.main(argv)

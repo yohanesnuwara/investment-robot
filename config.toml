@@ -8,7 +8,7 @@ symbol = "ORA"
 budget_usd = 10
 
 # Holding does not count as a trade.
-max_trades_per_day = 2
+max_trades_per_day = 1
 
 # Do nothing if the last known price is older than this.
 max_price_age_minutes = 15

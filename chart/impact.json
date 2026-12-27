@@ -1,0 +1,23 @@
+{
+ "reason": "Ormat makes power from the heat of the earth, which replaces power from coal, oil and gas.",
+ "years": [
+  {"year": 2022, "tons": 2209290, "source": "https://www.ormat.com/warehouse/content/files/file_9390.pdf"},
+  {"year": 2023, "tons": 2212508, "source": "https://investor.ormat.com/news-events/news/news-details/2024/Ormat-Releases-2023-Sustainability-Report/default.aspx"},
+  {"year": 2024, "tons": 2488811, "source": "https://investor.ormat.com/news-events/news/news-details/2025/Ormat-Publishes-2024-Sustainability-Report-Marking-60-Years-of-Innovation-and-Impact/default.aspx"},
+  {"year": 2025, "tons": 3046576, "source": "https://www.ormat.com/en/sustainability/overview/main/", "note": "from its website, full report not found yet"}
+ ],
+ "concerns": [
+  {
+   "place": "Dixie Meadows, Nevada",
+   "text": "US wildlife officials say geothermal power there would probably damage the springs that an endangered toad needs, and a local tribe calls the site sacred. Ormat made the plan smaller, and is in court to end the toad's protection.",
+   "source": "https://law.justia.com/cases/federal/district-courts/district-of-columbia/dcdce/1:2025cv03512/285483/15/",
+   "date": "2026-03-20"
+  },
+  {
+   "place": "Puna, Hawaii",
+   "text": "The plant released toxic gas in 2014 and was fined. The state said its air monitors were not kept working. A neighbour still doubts that the monitors are in the right places.",
+   "source": "https://www.staradvertiser.com/2026/10/06/hawaii-news/puna-geothermal-venture-aims-to-boost-output-with-new-wells/",
+   "date": "2026-10-06"
+  }
+ ]
+}
