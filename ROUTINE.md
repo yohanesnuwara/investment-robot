@@ -41,7 +41,8 @@ On the first trading day of a week, also go through all lessons. Join those that
 Look at what others do with their own money or reputation, for each of the three stocks:
 
 - **In the facts:** the analysts, and purchases and sales by the company's own managers. Purchases say more than sales, because managers often sell for private reasons.
-- **On the web:** what known funds bought or sold, and the mood in public posts. Fund reports can be 45 days old when they appear.
+- **Public posts:** run `python -m robot posts`. It counts how many people on StockTwits bet on a rise or a fall. Most of them bet on a rise for almost any stock, so only a clear difference from the other stocks says something.
+- **On the web:** what known funds bought or sold. Their reports can be 45 days old when they appear.
 
 Public posts can be paid for or meant to move the price. A [study of 29,000 popular accounts](https://www.sfi.ch/en/publications/n-23-30-finfluencers) found that more than half gave advice that did worse than chance.
 

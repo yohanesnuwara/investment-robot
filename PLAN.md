@@ -24,7 +24,8 @@ First version, written on Sunday 27 December from the last close, $149.78. Claud
 - **Analysts:** 35 of 47 say buy, 10 say hold and 2 say sell. Goldman Sachs, JPMorgan and Deutsche Bank expect solar stocks to recover in 2027.
 - **The company's own managers:** in the last half year they only sold shares and bought none. That is a small minus.
 - **People betting on a fall:** about 11.7 million shares at the end of November, [four days of normal trading](https://massive.com/quote/fslr.md).
-- **Funds and public posts:** no useful recent figures found yet.
+- **Public bets:** in the last week, 10 people on StockTwits bet on a rise and 2 on a fall. That says little, because the split is almost the same for NVIDIA and Microsoft.
+- **Funds:** no useful recent figures found yet.
 
 Claude agrees with the analysts on the direction, but with less money. They were also positive while the stock fell by half.
 

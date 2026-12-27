@@ -8,7 +8,7 @@ from urllib.parse import parse_qs, urlparse
 import pytest
 
 from robot import __main__ as robot
-from robot import finnhub, journal
+from robot import finnhub, journal, posts
 from robot.config import Config
 
 LESSONS = """# Lessons
@@ -52,7 +52,7 @@ class World:
             self.trades_path, self.journal_path, folder / "forecasts.csv", folder / "LESSONS.md", folder / "PLAN.md"
         )
         self.files.lessons.write_text(LESSONS)
-        self.quotes = {}
+        self.quotes, self.posts = {}, []
         self.now = datetime(2026, 3, 2, 15, 0, tzinfo=timezone.utc)  # Monday, 10:00 in New York
         self.price = 100
         self.price_age = timedelta(0)
@@ -88,6 +88,9 @@ class World:
         self.asked.append(path)
         if path in self.broken:
             return self.broken[path], {"error": "stand-in error"}
+        if path.startswith("/posts/"):
+            start = int(query.get("max", ["0"])[0])
+            return 200, {"messages": self.posts[start : start + 2]}
         now = int(self.now.timestamp())
         if path == "/quote":
             if query["symbol"] == ["NOPE"]:
@@ -140,6 +143,7 @@ def world(monkeypatch, tmp_path):
     server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
     threading.Thread(target=server.serve_forever, args=(0.01,), daemon=True).start()
     monkeypatch.setattr(finnhub, "URL", f"http://127.0.0.1:{server.server_port}")
+    monkeypatch.setattr(posts, "URL", f"http://127.0.0.1:{server.server_port}/posts")
     monkeypatch.setenv("NO_PROXY", "127.0.0.1")
     yield state
     server.shutdown()

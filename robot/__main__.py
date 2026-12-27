@@ -1,4 +1,4 @@
-"""Command line: python -m robot morning | facts | forecast | look | buy | sell | hold | page | start"""
+"""Command line: python -m robot morning | facts | forecast | posts | look | buy | sell | hold | page | start"""
 
 import argparse
 import json
@@ -8,7 +8,7 @@ from datetime import datetime, timezone
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
-from . import config, forecast, journal, ledger, limits
+from . import config, forecast, journal, ledger, limits, posts
 from .finnhub import Finnhub, PriceError
 
 ERRORS = (
@@ -44,6 +44,7 @@ def main(argv=None):
     sub = parser.add_subparsers(dest="command", required=True)
     sub.add_parser("morning", help="score the forecasts that are finished, and get ready for new ones")
     sub.add_parser("facts", help="show the data on every stock to forecast")
+    sub.add_parser("posts", help="count the public bets on StockTwits, for the second opinion")
     guess = sub.add_parser("forecast", help="say where a stock closes today, before the market opens")
     guess.add_argument("symbol")
     guess.add_argument("--by", choices=[who for who in forecast.WHO if who != "simple"], default="claude")
@@ -76,6 +77,8 @@ def main(argv=None):
             result = morning(cfg, Finnhub())
         elif args.command == "facts":
             result = facts(cfg, Finnhub())
+        elif args.command == "posts":
+            result = {s: posts.bets(s, datetime.now(timezone.utc)) for s in cfg.usual_up_days}
         elif args.command == "page":
             result = page(cfg)
         elif args.command == "forecast":

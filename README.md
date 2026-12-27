@@ -52,7 +52,7 @@ Claude cannot break these, because the code refuses:
 - `chart/history.json` holds past prices from the open dataset [yahoo-finance-data](https://huggingface.co/datasets/defeatbeta/yahoo-finance-data) and the events that moved them. It is kept with the chart page too.
 - `chart/lightweight-charts.js` draws the candles. It is [TradingView Lightweight Charts](https://github.com/tradingview/lightweight-charts) 5.3.0, copied unchanged under the Apache 2.0 licence in `chart/lightweight-charts.LICENSE`.
 
-Prices, news and company data come from [Finnhub](https://finnhub.io). Only `robot/finnhub.py` knows about it, so another source can replace it.
+Public bets come from [StockTwits](https://stocktwits.com). The robot counts the bullish and bearish tags and never reads the text. Prices, news and company data come from [Finnhub](https://finnhub.io). Only `robot/finnhub.py` knows about it, so another source can replace it.
 
 ## Limitations
 
@@ -86,6 +86,7 @@ python -m robot start "First Solar"
 python -m robot morning                      # score the finished forecasts and get ready for today
 python -m robot facts                        # the data on every stock to forecast
 python -m robot forecast FSLR --up 55 --low -2.1 --high 2.4 --lessons "L2" --reason "why"
+python -m robot posts                        # count the public bets on StockTwits
 python -m robot look                         # the account, the price, the news and earlier decisions
 python -m robot buy --usd 5 --reason "why"
 python -m robot sell --all --reason "why"    # or --usd 5
