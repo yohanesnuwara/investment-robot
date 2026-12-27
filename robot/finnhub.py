@@ -1,4 +1,4 @@
-"""Prices, market hours and news from Finnhub. Another source needs a class with the same three methods."""
+"""Prices, market hours and news from Finnhub. Another source needs a class with the same methods."""
 
 import os
 from datetime import datetime, time, timedelta, timezone
@@ -8,6 +8,23 @@ import requests
 
 URL = "https://finnhub.io/api/v1"
 NORMAL_HOURS = "09:30-16:00"  # New York time
+COMPARE_WITH = {"SPY": "large US companies", "ICLN": "clean energy", "XLU": "US utilities"}
+FIGURES = {
+    "beta": "beta",
+    "3MonthADReturnStd": "volatility_3_months",
+    "52WeekLow": "low_52_weeks",
+    "52WeekHigh": "high_52_weeks",
+    "5DayPriceReturnDaily": "return_5_days_pct",
+    "monthToDatePriceReturnDaily": "return_month_to_date_pct",
+    "13WeekPriceReturnDaily": "return_13_weeks_pct",
+    "52WeekPriceReturnDaily": "return_52_weeks_pct",
+    "peTTM": "price_to_earnings",
+    "forwardPE": "price_to_expected_earnings",
+    "evEbitdaTTM": "ev_to_ebitda",
+    "revenueGrowthTTMYoy": "revenue_growth_pct",
+    "netProfitMarginTTM": "net_margin_pct",
+    "totalDebt/totalEquityQuarterly": "debt_to_equity",
+}
 
 
 class PriceError(RuntimeError):
@@ -51,10 +68,62 @@ class Finnhub:
         opens, closes = hours.split("-")
         return time.fromisoformat(opens), time.fromisoformat(closes)
 
-    def news(self, symbol, now, days=3, limit=10):
-        rows = self._get(
-            "/company-news", symbol=symbol, **{"from": (now - timedelta(days=days)).date(), "to": now.date()}
-        )
+    def background(self, symbol, now):
+        """Everything else worth weighing. A part that fails is reported in its place, so one
+        outage does not hide the rest."""
+        today = now.date()
+
+        def ago(days):
+            return {"from": today - timedelta(days=days)}
+
+        parts = {
+            "today": lambda: self._today(symbol),
+            "other_markets_today_pct": lambda: {
+                f"{s} ({what})": self._get("/quote", symbol=s)["dp"] for s, what in COMPARE_WITH.items()
+            },
+            "figures": lambda: self._figures(symbol),
+            "analysts": lambda: [
+                {k: r[k] for k in ("period", "strongBuy", "buy", "hold", "sell", "strongSell")}
+                for r in self._get("/stock/recommendation", symbol=symbol)[:3]
+            ],
+            "next_earnings": lambda: [
+                {k: r[k] for k in ("date", "hour", "epsEstimate")}
+                for r in self._get(
+                    "/calendar/earnings", symbol=symbol, **{"from": today, "to": today + timedelta(days=100)}
+                )["earningsCalendar"]
+            ],
+            "past_earnings": lambda: [
+                {k: r[k] for k in ("period", "actual", "estimate", "surprisePercent")}
+                for r in self._get("/stock/earnings", symbol=symbol)[:4]
+            ],
+            "insider_trades": lambda: [
+                {k: r[k] for k in ("transactionDate", "name", "change", "transactionPrice", "transactionCode")}
+                for r in self._get("/stock/insider-transactions", symbol=symbol, **ago(90))["data"][:8]
+            ],
+            "filings": lambda: [
+                {"form": r["form"], "date": r["filedDate"][:10], "url": r["reportUrl"]}
+                for r in self._get("/stock/filings", symbol=symbol, **ago(30))[:8]
+            ],
+            "news": lambda: self._news(symbol, today),
+        }
+        found = {}
+        for name, get in parts.items():
+            try:
+                found[name] = get()
+            except (PriceError, KeyError, TypeError) as e:
+                found[name] = f"not available: {e!r}"
+        return found
+
+    def _today(self, symbol):
+        q = self._get("/quote", symbol=symbol)
+        return {"change_pct": q["dp"], "open": q["o"], "high": q["h"], "low": q["l"], "previous_close": q["pc"]}
+
+    def _figures(self, symbol):
+        m = self._get("/stock/metric", symbol=symbol, metric="all")["metric"]
+        return {name: m.get(key) for key, name in FIGURES.items()}
+
+    def _news(self, symbol, today, days=7, limit=15):
+        rows = self._get("/company-news", symbol=symbol, **{"from": today - timedelta(days=days), "to": today})
         rows.sort(key=lambda r: r["datetime"], reverse=True)
         return [
             {"time": from_unix(r["datetime"]), **{k: r.get(k) for k in ("headline", "summary", "source", "url")}}

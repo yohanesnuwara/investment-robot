@@ -1,4 +1,4 @@
-"""Reads config.toml and refuses settings that break the safety limits."""
+"""Reads config.toml and refuses settings that break the limits."""
 
 import re
 import tomllib
@@ -20,34 +20,23 @@ class Config:
     enabled: bool
     symbol: str
     budget_usd: Decimal
-    stop_loss_pct: Decimal
-    take_profit_pct: Decimal
-    rebuy_after_days: int
     max_trades_per_day: int
     max_price_age_minutes: int
 
     def __post_init__(self):
         if type(self.enabled) is not bool:
             raise ConfigError("enabled must be true or false")
-        if self.symbol == "":
-            raise ConfigError('no stock chosen yet: set symbol in config.toml, for example symbol = "AAPL"')
         if not isinstance(self.symbol, str) or not re.fullmatch(r"[A-Z]{1,5}(\.[A-Z])?", self.symbol):
             raise ConfigError(f"symbol {self.symbol!r} is not a US stock ticker")
-        for name in ("budget_usd", "stop_loss_pct", "take_profit_pct"):
-            value = getattr(self, name)
-            if type(value) not in (int, Decimal) or not Decimal(value).is_finite():
-                raise ConfigError(f"{name} must be a number")
-            object.__setattr__(self, name, Decimal(value))
-        for name, low in (("rebuy_after_days", 0), ("max_trades_per_day", 1), ("max_price_age_minutes", 1)):
-            value = getattr(self, name)
-            if type(value) is not int or value < low:
-                raise ConfigError(f"{name} must be a whole number, {low} or more")
+        if type(self.budget_usd) not in (int, Decimal) or not Decimal(self.budget_usd).is_finite():
+            raise ConfigError("budget_usd must be a number")
+        object.__setattr__(self, "budget_usd", Decimal(self.budget_usd))
         if not MIN_TRADE_USD <= self.budget_usd <= HARD_CAP_USD:
             raise ConfigError(f"budget_usd must be between {MIN_TRADE_USD} and {HARD_CAP_USD}")
-        if not 0 < self.stop_loss_pct < 100:
-            raise ConfigError("stop_loss_pct must be between 0 and 100")
-        if self.take_profit_pct <= 0:
-            raise ConfigError("take_profit_pct must be above 0")
+        for name in ("max_trades_per_day", "max_price_age_minutes"):
+            value = getattr(self, name)
+            if type(value) is not int or value < 1:
+                raise ConfigError(f"{name} must be a whole number, 1 or more")
 
 
 def load(path=DEFAULT_PATH):

@@ -34,39 +34,39 @@ COLUMNS = [f.name for f in fields(Trade)]
 
 @dataclass(frozen=True)
 class Ledger:
-    qty: Decimal
-    entry_price: Decimal | None  # price paid for the shares held now
-    net_cash: Decimal  # money from sales minus money spent on buys
-    first_buy: Trade | None
-    last_sale_at: datetime | None
+    cash: Decimal
+    shares: Decimal
+    average_price: Decimal | None  # average price paid for the shares held now
     trades_by_day: dict[date, int]
 
+    def value(self, price):
+        return self.cash + self.shares * price
 
-def build(trades, symbol):
-    """Adds up the trades, and stops at any line the robot could not have written."""
-    qty = net_cash = Decimal(0)
-    entry_price = first_buy = last_sale_at = previous = None
+
+def build(trades, cfg):
+    """Adds up the trades, and stops at any line this code could not have written."""
+    cash, shares, cost = cfg.budget_usd, Decimal(0), Decimal(0)
+    previous = None
     by_day = {}
     for number, t in enumerate(trades, start=1):
-        if t.symbol != symbol:
-            raise LedgerError(
-                f"trades.csv is for {t.symbol} but config.toml says {symbol}: "
-                "to test another stock, rename trades.csv so a new one is started"
-            )
+        if t.symbol != cfg.symbol:
+            raise LedgerError(f"trades.csv is for {t.symbol} but config.toml says {cfg.symbol}")
         if previous and t.time < previous:
             raise LedgerError(f"trades.csv: trade {number} is older than the one before it")
-        if t.side == "buy" and qty == 0:
-            qty, entry_price, net_cash = t.qty, t.price, net_cash - t.usd
-            first_buy = first_buy or t
-        elif t.side == "sell" and t.qty == qty > 0:
-            qty, entry_price, net_cash = Decimal(0), None, net_cash + t.usd
-            last_sale_at = t.time
+        if t.side == "buy" and t.usd <= cash:
+            cash, shares, cost = cash - t.usd, shares + t.qty, cost + t.usd
+        elif t.side == "sell" and t.qty <= shares:
+            cost -= cost * t.qty / shares
+            cash, shares = cash + t.usd, shares - t.qty
         else:
-            raise LedgerError(f"trades.csv: trade {number} ({t.side} {t.qty}) does not fit the {qty} shares held")
+            raise LedgerError(
+                f"trades.csv: trade {number} ({t.side} {t.qty} at {t.price}) "
+                f"does not fit an account with ${cash:.2f} and {shares} shares"
+            )
         previous = t.time
         day = t.time.astimezone(NEW_YORK).date()
         by_day[day] = by_day.get(day, 0) + 1
-    return Ledger(qty, entry_price, net_cash, first_buy, last_sale_at, by_day)
+    return Ledger(cash, shares, cost / shares if shares else None, by_day)
 
 
 def read(path=DEFAULT_PATH):

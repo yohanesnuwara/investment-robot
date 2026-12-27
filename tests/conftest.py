@@ -1,27 +1,19 @@
 import json
 import threading
 from datetime import datetime, timedelta, timezone
+from decimal import Decimal
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
 import pytest
 
-from robot import finnhub
-from robot.__main__ import run
+from robot import __main__ as robot
+from robot import finnhub, journal
 from robot.config import Config
 
 
 def make_cfg(**changes):
-    base = dict(
-        enabled=True,
-        symbol="TEST",
-        budget_usd=10,
-        stop_loss_pct=8,
-        take_profit_pct=15,
-        rebuy_after_days=5,
-        max_trades_per_day=2,
-        max_price_age_minutes=15,
-    )
+    base = dict(enabled=True, symbol="TEST", budget_usd=10, max_trades_per_day=2, max_price_age_minutes=15)
     return Config(**(base | changes))
 
 
@@ -33,47 +25,66 @@ def cfg():
 class World:
     """A stand-in for Finnhub, a clock and an empty account. It answers over real HTTP."""
 
-    def __init__(self, path):
-        self.path = path
+    def __init__(self, folder):
+        self.trades_path, self.journal_path = folder / "trades.csv", folder / "data.json"
         self.now = datetime(2026, 3, 2, 15, 0, tzinfo=timezone.utc)  # Monday, 10:00 in New York
         self.price = 100
         self.price_age = timedelta(0)
-        self.status = 200
-        self.requests = []
+        self.broken = {}
+        self.asked = []
+        journal.start(make_cfg(), "Test Co", self.journal_path)
 
-    def act(self, cfg, command="trade", reason=None):
-        return run(command, cfg, finnhub.Finnhub(), reason=reason, path=self.path, now=self.now)
+    def do(self, cfg, action, usd=None, reason="because"):
+        usd = usd and Decimal(str(usd))
+        return robot.decide(
+            cfg, finnhub.Finnhub(), action, reason, usd, self.now, self.trades_path, self.journal_path
+        )
+
+    def look(self, cfg):
+        return robot.look(cfg, finnhub.Finnhub(), self.now, self.trades_path, self.journal_path)
 
     def trades(self):
-        return self.path.read_text().splitlines()[1:] if self.path.exists() else []
+        return self.trades_path.read_text().splitlines()[1:] if self.trades_path.exists() else []
+
+    def notes(self):
+        return json.loads(self.journal_path.read_text())
 
     def answer(self, path, query):
-        self.requests.append((path, query))
-        if self.status != 200:
-            return self.status, {"error": "stand-in error"}
+        self.asked.append(path)
+        if path in self.broken:
+            return self.broken[path], {"error": "stand-in error"}
+        now = int(self.now.timestamp())
         if path == "/quote":
-            known = query["symbol"] == ["TEST"]
+            if query["symbol"] == ["NOPE"]:
+                return 200, {"c": 0, "t": 0}
             t = int((self.now - self.price_age).timestamp())
-            return 200, {"c": self.price if known else 0, "t": t if known else 0}
-        if path == "/stock/market-holiday":
-            return 200, {
+            return 200, {"c": self.price, "t": t, "dp": 1.5, "o": 99, "h": 101, "l": 98, "pc": 98.5}
+        if path == "/company-news":
+            return 200, [
+                {"headline": f"Headline {n}", "datetime": now - 60 * n, "source": "Wire", "url": "", "summary": ""}
+                for n in reversed(range(20))
+            ]
+        return 200, {
+            "/stock/market-holiday": {
                 "data": [
                     {"eventName": "Christmas", "atDate": "2026-12-25", "tradingHour": ""},
                     {"eventName": "Christmas", "atDate": "2026-12-24", "tradingHour": "09:30-13:00"},
                 ]
-            }
-        if path == "/company-news":
-            stamp = int(self.now.timestamp())
-            return 200, [
-                {"headline": f"Headline {n}", "datetime": stamp - 60 * n, "source": "Wire", "url": "", "summary": ""}
-                for n in reversed(range(12))
-            ]
-        return 404, {"error": "no such page"}
+            },
+            "/stock/metric": {"metric": {"beta": 0.9}},
+            "/stock/recommendation": [
+                {"period": "2026-03-01", "strongBuy": 1, "buy": 2, "hold": 3, "sell": 0, "strongSell": 0}
+            ],
+            "/calendar/earnings": {"earningsCalendar": [{"date": "2026-04-01", "hour": "amc", "epsEstimate": 1}]},
+            "/stock/earnings": [{"period": "2025-12-31", "actual": 1, "estimate": 1, "surprisePercent": 0}],
+            "/stock/insider-transactions": {"data": []},
+            "/stock/filings": [{"form": "8-K", "filedDate": "2026-02-20 00:00:00", "reportUrl": "https://sec.test/x"}],
+        }[path]
 
 
 @pytest.fixture
 def world(monkeypatch, tmp_path):
-    state = World(tmp_path / "trades.csv")
+    state = World(tmp_path)
 
     class Handler(BaseHTTPRequestHandler):
         def do_GET(self):

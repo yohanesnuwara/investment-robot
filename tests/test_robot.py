@@ -6,117 +6,131 @@ from decimal import Decimal
 import pytest
 from conftest import make_cfg
 
+from robot import __main__ as robot
+from robot import journal
 from robot.finnhub import PriceError
+from robot.journal import JournalError
 from robot.ledger import COLUMNS, LedgerError
+from robot.limits import Refused
 
 
-def test_buys_the_budget_once_then_holds(world, cfg):
-    report = world.act(cfg)
-    assert (report["decision"], report["traded"], report["shares"]) == ("buy", True, Decimal("0.1"))
-    world.now += timedelta(hours=1)
-    assert world.act(cfg)["decision"] == "hold"
-    assert world.trades() == ["2026-03-02T15:00:00+00:00,TEST,buy,0.100000000,100,no shares held"]
-
-
-def test_never_spends_more_than_the_budget(world, cfg):
-    world.price = 333.37
-    report = world.act(cfg)
-    assert Decimal("9.99") < report["shares"] * report["entry_price"] <= 10
-
-
-def test_check_makes_no_trade_and_shows_the_newest_news(world, cfg):
-    report = world.act(cfg, "check")
-    assert (report["decision"], report["traded"]) == ("buy", False)
-    assert [n["headline"] for n in report["news"]] == [f"Headline {n}" for n in range(10)]
-    assert world.requests[-1] == (
-        "/company-news",
-        {"symbol": ["TEST"], "from": ["2026-02-27"], "to": ["2026-03-02"]},
+def test_buys_and_sells_in_parts(world, cfg):
+    assert world.do(cfg, "buy", 6)["cash_usd"] == 4
+    world.now, world.price = world.now + timedelta(hours=1), 120
+    result = world.do(cfg, "sell", 3)
+    assert (result["cash_usd"], result["shares"]) == (7, Decimal("0.035"))
+    account = world.look(cfg)["account"]
+    assert (account["average_price"], account["shares_worth_usd"], account["total_usd"]) == (
+        100,
+        Decimal("4.20"),
+        Decimal("11.20"),
     )
-    assert world.trades() == []
+    assert world.trades() == [
+        "2026-03-02T15:00:00+00:00,TEST,buy,0.060000000,100,because",
+        "2026-03-02T16:00:00+00:00,TEST,sell,0.025000000,120,because",
+    ]
 
 
-@pytest.mark.parametrize(
-    "price, decision",
-    [(92.01, "hold"), (92, "sell"), (70.01, "sell"), (114.99, "hold"), (115, "sell"), (129.99, "sell")],
-)
-def test_sells_exactly_at_the_limits(world, cfg, price, decision):
-    world.act(cfg)
-    world.price = price
-    report = world.act(cfg)
-    assert report["decision"] == decision
-    assert (report["shares"] == 0) == (decision == "sell")
-
-
-@pytest.mark.parametrize("price", [50, 70, 130, 1000])
-def test_a_possible_stock_split_waits_for_a_person(world, cfg, price):
-    world.act(cfg)
-    world.price = price
-    report = world.act(cfg)
-    assert report["decision"] == "hold" and "stock split" in report["reason"]
-    assert world.act(cfg, "sell", "checked: the fall is real")["traded"]
-
-
-def test_waits_after_a_sale_then_buys_with_what_is_left(world, cfg):
-    world.act(cfg)
-    world.price = 90
-    world.act(cfg)
-    world.now += timedelta(days=4)
-    assert "waiting until" in world.act(cfg)["reason"]
-    world.now += timedelta(days=3)
-    report = world.act(cfg)
-    assert report["decision"] == "buy"
-    assert report["shares"] * 90 == Decimal("9.00")
-
-
-def test_losses_can_never_exceed_the_budget(world):
-    cfg = make_cfg(rebuy_after_days=0)
-    for _ in range(14):
-        world.price = 100
-        world.act(cfg)
-        world.price = 71
-        report = world.act(cfg)
-        world.now += timedelta(days=7)
-    assert "below the $1 minimum" in world.act(cfg)["reason"]
-    assert 0 < report["robot_usd"] < 1
-
-
-def test_gains_do_not_raise_the_stake(world):
-    cfg = make_cfg(rebuy_after_days=0)
-    world.act(cfg)
+def test_average_price_of_two_buys(world, cfg):
+    world.do(cfg, "buy", 5)
     world.price = 125
-    world.act(cfg)
-    world.now += timedelta(days=1)
-    assert world.act(cfg)["shares"] * 125 == 10
+    world.do(cfg, "buy", 5)
+    assert round(world.look(cfg)["account"]["average_price"], 2) == Decimal("111.11")
 
 
-def test_compares_with_buy_and_hold(world, cfg):
-    world.act(cfg)
-    world.price = 90
-    world.act(cfg)
+def test_sell_all_leaves_nothing(world, cfg):
+    world.price = 33.37
+    world.do(cfg, "buy", 10)
+    world.price = 41.03
+    result = world.do(cfg, "sell")
+    assert result["shares"] == 0 and result["cash_usd"] > 12
+
+
+def test_journal_compares_with_just_holding(world, cfg):
+    world.do(cfg, "hold", reason="waiting")
+    world.price = 80
+    world.do(cfg, "buy", 10)
     world.price = 120
-    report = world.act(cfg, "check")
-    assert (report["robot_usd"], report["buy_and_hold_usd"]) == (Decimal("9.00"), Decimal("12.00"))
+    world.do(cfg, "hold")
+    notes = world.notes()["decisions"]
+    assert [(d["action"], d["claude"], d["just_holding"]) for d in notes] == [
+        ("hold", 10, 10),
+        ("buy", 10, 8),
+        ("hold", 15, 12),
+    ]
+    assert notes[0]["reason"] == "waiting"
 
 
-@pytest.mark.parametrize("command", ["trade", "sell"])
+def test_look_shows_everything_and_changes_nothing(world, cfg):
+    world.do(cfg, "buy", 5, reason="cheap")
+    before = world.trades(), world.notes()
+    world.price = 110
+    seen = world.look(cfg)
+    assert seen["can_act_now"] and seen["change_since_last_check_pct"] == 10
+    assert seen["last_decisions"][-1]["reason"] == "cheap"
+    assert [n["headline"] for n in seen["news"]] == [f"Headline {n}" for n in range(15)]
+    assert seen["figures"]["beta"] == Decimal("0.9")
+    assert seen["filings"] == [{"form": "8-K", "date": "2026-02-20", "url": "https://sec.test/x"}]
+    assert not any(str(part).startswith("not available") for part in seen.values())
+    assert (world.trades(), world.notes()) == before
+
+
+def test_one_missing_source_does_not_hide_the_rest(world, cfg):
+    world.broken["/stock/metric"] = 403
+    seen = world.look(cfg)
+    assert "403" in seen["figures"] and len(seen["news"]) == 15
+
+
 @pytest.mark.parametrize(
-    "case, words",
-    [("off", "switched off"), ("closed", "market is closed"), ("old", "too old"), ("limit", "daily trade limit")],
+    "action, usd, words",
+    [
+        ("buy", 10.01, "only \\$10.00 is left"),
+        ("buy", 0.99, "smallest trade"),
+        ("buy", -5, "smallest trade"),
+        ("buy", "NaN", "smallest trade"),
+        ("sell", 5, "use --all"),
+        ("sell", None, "nothing to sell"),
+    ],
 )
-def test_no_trade_when_blocked(world, cfg, command, case, words):
-    world.act(cfg)
-    world.price = 80  # past the stop loss
+def test_impossible_trades_are_refused(world, cfg, action, usd, words):
+    with pytest.raises(Refused, match=words):
+        world.do(cfg, action, usd)
+    assert world.trades() == [] and world.notes()["decisions"] == []
+
+
+def test_cannot_spend_the_same_money_twice(world, cfg):
+    world.do(cfg, "buy", 7)
+    with pytest.raises(Refused, match="only \\$3.00"):
+        world.do(cfg, "buy", 4)
+
+
+def test_daily_limit_starts_again_the_next_day(world, cfg):
+    world.do(cfg, "buy", 5)
+    world.do(cfg, "sell")
+    with pytest.raises(Refused, match="daily trade limit"):
+        world.do(cfg, "buy", 5)
+    world.do(cfg, "hold")  # holding is always possible
+    world.now += timedelta(days=1)
+    world.do(cfg, "buy", 5)
+
+
+@pytest.mark.parametrize("action", ["buy", "sell", "hold"])
+@pytest.mark.parametrize("case, words", [("off", "switched off"), ("closed", "closed"), ("old", "too old")])
+def test_nothing_is_decided_when_blocked(world, cfg, action, case, words):
+    world.do(cfg, "buy", 5)
     if case == "off":
         cfg = make_cfg(enabled=False)
     elif case == "closed":
         world.now = datetime(2026, 3, 2, 21, 0, tzinfo=timezone.utc)
-    elif case == "old":
+    else:
         world.price_age = timedelta(minutes=16)
-    elif case == "limit":
-        cfg = make_cfg(max_trades_per_day=1)
-    report = world.act(cfg, command, "test")
-    assert report["decision"] == "hold" and words in report["reason"]
-    assert len(world.trades()) == 1
+    world.asked.clear()
+    seen = world.look(cfg)
+    assert not seen["can_act_now"] and words in seen["why_not"]
+    assert "/company-news" not in world.asked
+    with pytest.raises(Refused, match=words):
+        world.do(cfg, action, None if action == "sell" else 2)
+    assert len(world.trades()) == len(world.notes()["decisions"]) == 1
 
 
 @pytest.mark.parametrize(
@@ -136,36 +150,64 @@ def test_no_trade_when_blocked(world, cfg, command, case, words):
 )
 def test_market_hours_follow_new_york(world, cfg, utc, is_open):
     world.now = datetime.fromisoformat(utc).replace(tzinfo=timezone.utc)
-    assert world.act(cfg)["traded"] == is_open
+    assert world.look(cfg)["can_act_now"] == is_open
 
 
-def test_early_sale(world, cfg):
-    assert world.act(cfg, "sell", "bad news")["reason"] == "there is nothing to sell"
-    world.act(cfg)
-    report = world.act(cfg, "sell", 'said "stop", then\nmore')
-    assert report["traded"] and report["shares"] == 0
-    assert world.act(cfg, "check")["shares"] == 0  # the quoted reason reads back
+def test_a_reason_is_required_and_kept_exactly(world, cfg):
+    with pytest.raises(Refused, match="needs a reason"):
+        world.do(cfg, "hold", reason="  ")
+    reason = 'said "stop", then\nmore, <b>é</b>'
+    world.do(cfg, "buy", 5, reason=reason)
+    assert world.look(cfg)["last_decisions"][-1]["reason"] == reason
 
 
-def test_problems_with_the_price_source_stop_the_robot(world, cfg):
-    with pytest.raises(PriceError, match="no price for NOPE"):
-        world.act(make_cfg(symbol="NOPE"))
-    world.status = 401
+def test_problems_with_the_price_stop_the_robot(world, cfg):
+    world.broken["/quote"] = 401
     with pytest.raises(PriceError, match="401"):
-        world.act(cfg)
+        world.do(cfg, "buy", 5)
     assert world.trades() == []
 
 
-def test_switching_stock_with_old_trades_is_refused(world, cfg):
-    world.act(cfg)
+def test_unknown_stock_has_no_price(world):
+    from robot.finnhub import Finnhub
+
+    with pytest.raises(PriceError, match="no price for NOPE"):
+        Finnhub().last_price("NOPE")
+
+
+def test_switching_stock_with_old_records_is_refused(world, cfg):
+    world.do(cfg, "buy", 5)
     with pytest.raises(LedgerError, match="trades.csv is for TEST"):
-        world.act(make_cfg(symbol="NOPE"))
+        world.do(make_cfg(symbol="OTHER"), "buy", 5)
+
+
+def test_old_copy_of_either_record_is_noticed(world, cfg):
+    old = world.journal_path.read_text()
+    world.do(cfg, "buy", 5)
+    new = world.journal_path.read_text()
+    world.journal_path.write_text(old)
+    with pytest.raises(JournalError, match="old copy"):
+        world.do(cfg, "buy", 5)
+    world.journal_path.write_text(new)
+    world.trades_path.unlink()
+    with pytest.raises(JournalError, match="old copy"):
+        world.do(cfg, "buy", 5)
+
+
+def test_journal_is_never_silently_restarted(world, cfg):
+    with pytest.raises(JournalError, match="already exists"):
+        journal.start(cfg, "Test Co", world.journal_path)
+    world.journal_path.unlink()
+    with pytest.raises(JournalError, match="missing"):
+        world.do(cfg, "buy", 5)
+    assert world.trades() == []
 
 
 @pytest.mark.parametrize(
     "line",
     [
         "2026-03-02T15:00:00+00:00,TEST,sell,0.1,100,nothing held",
+        "2026-03-02T15:00:00+00:00,TEST,buy,0.2,100,more than the budget",
         "2026-03-02T15:00:00+00:00,TEST,short,0.1,100,x",
         "2026-03-02T15:00:00+00:00,TEST,buy,-0.1,100,x",
         "2026-03-02T15:00:00+00:00,TEST,buy,NaN,100,x",
@@ -175,7 +217,13 @@ def test_switching_stock_with_old_trades_is_refused(world, cfg):
     ],
 )
 def test_damaged_record_stops_the_robot(world, cfg, line):
-    world.path.write_text(",".join(COLUMNS) + "\n" + line + "\n")
+    world.trades_path.write_text(",".join(COLUMNS) + "\n" + line + "\n")
     with pytest.raises(LedgerError):
-        world.act(cfg)
+        world.do(cfg, "buy", 5)
     assert world.trades() == [line]
+
+
+@pytest.mark.parametrize("argv", [["buy", "--reason", "x"], ["sell", "--reason", "x"], ["hold"], ["buy", "--usd", "x"]])
+def test_incomplete_commands_are_refused(argv):
+    with pytest.raises(SystemExit):
+        robot.main(argv)

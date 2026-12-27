@@ -1,20 +1,13 @@
-# Off switch. While this is false the robot makes no trades at all, sells included.
+# Off switch. While this is false nothing can be bought or sold.
 enabled = true
 
-# The one stock the robot may trade, for example "AAPL". It refuses to run while this is empty.
-symbol = ""
+# The one stock Claude may trade.
+symbol = "ORA"
 
-# Most money the robot may ever put at risk, in dollars. The code refuses anything above 10.
+# Fake dollars in the account at the start. The code refuses more than 10.
 budget_usd = 10
 
-# Sell when the price is this many percent below or above the average buy price.
-stop_loss_pct = 8
-take_profit_pct = 15
-
-# After a sale, wait this many days before buying again.
-rebuy_after_days = 5
-
-# A buy and a sell on the same day make two trades.
+# Holding does not count as a trade.
 max_trades_per_day = 2
 
 # Do nothing if the last known price is older than this.
