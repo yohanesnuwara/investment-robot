@@ -18,7 +18,7 @@ class JournalError(RuntimeError):
 def start(cfg, company, path=DEFAULT_PATH):
     if path.exists():
         raise JournalError(f"{path} already exists, so the history is not started again")
-    data = {"company": company, "symbol": cfg.symbol, "budget": float(cfg.budget_usd), "decisions": []}
+    data = {"company": company, "symbol": cfg.symbol, "budget": float(cfg.budget_usd), "decisions": [], "closes": {}}
     _write(data, path)
     return data
 
@@ -59,6 +59,25 @@ def add(data, *, now, price, day, action, usd, reason, led, path=DEFAULT_PATH):
         "average_price": led.average_price and float(led.average_price),
     }
     _write(data, path)
+
+
+def add_closes(data, symbol, closes, path=DEFAULT_PATH):
+    """Keeps the closing prices that forecasts are scored with."""
+    data["closes"].setdefault(symbol, {}).update({day.isoformat(): float(price) for day, price in closes.items()})
+    _write(data, path)
+
+
+def add_page(data, *, forecasts, plan, lessons, path=DEFAULT_PATH):
+    """Adds what the chart page shows besides the decisions."""
+    data |= {"forecasts": forecasts, "plan": plan, "lessons": lessons}
+    _write(data, path)
+
+
+def look_back(data, price, recent=10):
+    """Every trade and the latest decisions, each with what the price has done since."""
+    past = data["decisions"]
+    shown = [d for i, d in enumerate(past) if d["action"] != "hold" or i >= len(past) - recent]
+    return [d | {"price_change_since_pct": round((float(price) / d["price"] - 1) * 100, 2)} for d in shown]
 
 
 def _write(data, path):

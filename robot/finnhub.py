@@ -3,12 +3,15 @@
 import os
 from datetime import datetime, time, timedelta, timezone
 from decimal import Decimal
+from functools import cached_property
 
 import requests
 
+from .ledger import NEW_YORK
+
 URL = "https://finnhub.io/api/v1"
 NORMAL_HOURS = "09:30-16:00"  # New York time
-COMPARE_WITH = {"SPY": "large US companies", "ICLN": "clean energy", "XLU": "US utilities"}
+COMPARE_WITH = {"SPY": "large US companies", "QQQ": "large technology companies", "TAN": "solar companies"}
 FIGURES = {
     "beta": "beta",
     "3MonthADReturnStd": "volatility_3_months",
@@ -62,12 +65,47 @@ class Finnhub:
 
     def market_hours(self, day):
         """When the US market opens and closes on this New York date, or None if it stays closed."""
-        special = {d["atDate"]: d["tradingHour"] for d in self._get("/stock/market-holiday", exchange="US")["data"]}
-        hours = special.get(day.isoformat(), NORMAL_HOURS)
+        hours = self._special_hours.get(day.isoformat(), NORMAL_HOURS)
         if day.weekday() >= 5 or not hours:
             return None
         opens, closes = hours.split("-")
         return time.fromisoformat(opens), time.fromisoformat(closes)
+
+    @cached_property
+    def _special_hours(self):
+        return {d["atDate"]: d["tradingHour"] for d in self._get("/stock/market-holiday", exchange="US")["data"]}
+
+    def trading_day_before(self, day):
+        day -= timedelta(days=1)
+        while not self.market_hours(day):
+            day -= timedelta(days=1)
+        return day
+
+    def closes(self, symbol, now):
+        """The final closing prices in the last quote, by date: at most the last two."""
+        q = self._get("/quote", symbol=symbol)
+        if not q.get("c") or not q.get("pc") or not q.get("t"):
+            raise PriceError(f"Finnhub has no price for {symbol}")
+        day, now = from_unix(q["t"]).astimezone(NEW_YORK).date(), now.astimezone(NEW_YORK)
+        found = {self.trading_day_before(day): Decimal(q["pc"])}
+        hours = self.market_hours(day)
+        if hours and (now.date() > day or now.time() >= hours[1]):
+            found[day] = Decimal(q["c"])
+        return found
+
+    def usual_reach(self, symbol):
+        """How far the stock usually moves in a day, in percent: 8 days in 10 stay within it."""
+        yearly = self._get("/stock/metric", symbol=symbol, metric="all")["metric"].get("3MonthADReturnStd")
+        if not yearly:
+            raise PriceError(f"Finnhub has no volatility for {symbol}")
+        return round(Decimal(yearly) / Decimal(252).sqrt() * Decimal("1.28"), 1)
+
+    def sold_or_bought_by_managers(self, symbol, today):
+        """Finnhub's monthly balance of insider trades, from -100 (all sales) to 100 (all purchases)."""
+        rows = self._get(
+            "/stock/insider-sentiment", symbol=symbol, **{"from": today - timedelta(days=200), "to": today}
+        )["data"]
+        return {f"{r['year']}-{r['month']:02}": r["mspr"] for r in rows[-6:]}
 
     def background(self, symbol, now):
         """Everything else worth weighing. A part that fails is reported in its place, so one
@@ -101,6 +139,7 @@ class Finnhub:
                 {k: r[k] for k in ("transactionDate", "name", "change", "transactionPrice", "transactionCode")}
                 for r in self._get("/stock/insider-transactions", symbol=symbol, **ago(90))["data"][:8]
             ],
+            "insider_balance_by_month": lambda: self.sold_or_bought_by_managers(symbol, today),
             "filings": lambda: [
                 {"form": r["form"], "date": r["filedDate"][:10], "url": r["reportUrl"]}
                 for r in self._get("/stock/filings", symbol=symbol, **ago(30))[:8]

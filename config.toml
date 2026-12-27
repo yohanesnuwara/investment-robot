@@ -2,7 +2,7 @@
 enabled = true
 
 # The one stock Claude may trade.
-symbol = "ORA"
+symbol = "FSLR"
 
 # Fake dollars in the account at the start. The code refuses more than 10.
 budget_usd = 10
@@ -12,3 +12,10 @@ max_trades_per_day = 2
 
 # Do nothing if the last known price is older than this.
 max_price_age_minutes = 15
+
+# Stocks to forecast every morning, the traded one included. The number is on how many days out
+# of 100 the stock rose in the ten years to December 2026. The simple rule uses it as its forecast.
+[usual_up_days]
+FSLR = 50
+NVDA = 54
+MSFT = 53

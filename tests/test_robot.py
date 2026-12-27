@@ -68,8 +68,10 @@ def test_look_shows_everything_and_changes_nothing(world, cfg):
     world.price = 110
     seen = world.look(cfg)
     assert seen["can_act_now"] and seen["change_since_last_check_pct"] == 10
-    assert seen["last_decisions"][-1]["reason"] == "cheap"
+    assert seen["earlier_decisions"][-1]["reason"] == "cheap"
+    assert seen["earlier_decisions"][-1]["price_change_since_pct"] == 10
     assert [n["headline"] for n in seen["news"]] == [f"Headline {n}" for n in range(15)]
+    assert seen["insider_balance_by_month"] == {"2026-02": Decimal("-14.5")}
     assert seen["figures"]["beta"] == Decimal("0.9")
     assert seen["filings"] == [{"form": "8-K", "date": "2026-02-20", "url": "https://sec.test/x"}]
     assert not any(str(part).startswith("not available") for part in seen.values())
@@ -159,7 +161,7 @@ def test_a_reason_is_required_and_kept_exactly(world, cfg):
         world.do(cfg, "hold", reason="  ")
     reason = 'said "stop", then\nmore, <b>é</b>'
     world.do(cfg, "buy", 5, reason=reason)
-    assert world.look(cfg)["last_decisions"][-1]["reason"] == reason
+    assert world.look(cfg)["earlier_decisions"][-1]["reason"] == reason
 
 
 def test_problems_with_the_price_stop_the_robot(world, cfg):

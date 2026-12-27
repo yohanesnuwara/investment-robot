@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Robot trading chart</title>
-<meta name="claude:search" content="A trading journal and chart for an AI agent that trades one stock with ten dollars of fake money. It shows the latest decision and its reason, a candlestick chart with the stock's past prices, the events that moved them and the points where the agent bought and sold, and its result next to simply holding the stock. Green and red candles on near-black, in the style of TradingView.">
+<meta name="claude:search" content="A trading journal and chart for an AI agent that trades one stock with ten dollars of fake money. It shows the latest decision and its reason, a candlestick chart with the stock's past prices, the events that moved them and the points where the agent bought and sold, its result next to simply holding the stock, its plan for the day, its daily forecasts with their results, and the lessons it wrote from them. Green and red candles on near-black, in the style of TradingView.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300;400;600&display=swap">
 <style>
 :root{color-scheme:dark;--bg:#131722;--ink:#f0f3fa;--soft:#b2b5be;--line:#2a2e39;--up:#089981;--down:#f23645;--claude:#e76624;--held:#338ced}
@@ -47,10 +47,20 @@ button:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
 .scroll td:last-child{white-space:normal;min-width:240px}
 .scroll tr.trade td:nth-child(2){font-weight:600}
 .wide{width:60%}
+h3{font-weight:600;font-size:16px;margin:18px 0 4px}
+.text{max-width:75ch}
+.text p,.text li{font-size:16px;color:var(--soft);margin:0 0 6px}
+.text ul{margin:6px 0;padding-left:20px}
+.text b{font-weight:600;color:var(--ink)}
+.text .scroll{margin-bottom:12px}
+.text .scroll td{white-space:normal;min-width:0}
+#lessons .scroll td:first-child{min-width:115px}
+#lessons details{margin:0;border-bottom:1px solid var(--line)}
+#lessons details .text{padding-bottom:10px}
 summary{cursor:pointer;padding:12px 0;min-height:44px}
 details{margin-top:24px}
 footer{margin-top:32px;font-size:14px;color:var(--soft)}
-@media(max-width:600px){.scroll thead{display:none}.scroll tr{display:grid;grid-template-columns:auto auto 1fr;padding:10px 0;border-bottom:1px solid var(--line)}.scroll td{border:0;padding:0 14px 0 0}.scroll td:last-child{grid-column:1/-1;min-width:0;padding-top:4px;color:var(--soft)}}
+@media(max-width:600px){.scroll thead{display:none}.scroll tr{display:grid;grid-template-columns:auto auto 1fr;padding:10px 0;border-bottom:1px solid var(--line)}.scroll td{border:0;padding:0 14px 0 0}.text .scroll thead{display:table-header-group}.text .scroll tr{display:table-row}.text .scroll :is(th,td,td:last-child){display:table-cell;padding:8px 12px 8px 0;border-bottom:1px solid var(--line);font-size:14px}.scroll td:last-child{grid-column:1/-1;min-width:0;padding-top:4px;color:var(--soft)}}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -71,17 +81,24 @@ footer{margin-top:32px;font-size:14px;color:var(--soft)}
 <p class="read" id="lines"><span><i class="key" style="background:#2962ff"></i>Highest and lowest price of the past year</span><span id="paid" hidden><i class="key dashed"></i>Average price Claude paid</span><span id="arrows" hidden><i class="arrow">▲</i>Claude bought <i class="arrow">▼</i>Claude sold</span></p>
 <ol id="events"></ol>
 </section>
+<section id="plan" class="text" hidden></section>
 <section id="result" hidden>
 <h2>What the $10 is worth</h2>
 <p class="read" id="worth"></p>
 <div id="value" role="img" aria-label="Value of Claude's ten dollars next to just holding, at each check."></div>
 </section>
+<section id="forecasts" hidden>
+<h2>Claude's daily forecasts</h2>
+<p>Written before the market opens. The range should hold on 8 days out of 10.</p>
+<div class="scroll"><table id="guesses"><thead><tr><th>Day</th><th>Stock</th><th>Forecast</th><th class="wide">What happened</th></tr></thead><tbody></tbody></table></div>
+</section>
+<section id="lessons" hidden></section>
 <section id="log" hidden>
 <h2>Decisions</h2>
 <div class="scroll"><table id="recent"><thead><tr><th>When</th><th>Decision</th><th>Price</th><th class="wide">Why</th></tr></thead><tbody></tbody></table></div>
 <details id="older" hidden><summary>Earlier decisions</summary><div class="scroll"><table id="earlier"><thead><tr><th>When</th><th>Decision</th><th>Price</th><th class="wide">Why</th></tr></thead><tbody></tbody></table></div></details>
 </section>
-<footer>Fake money, real prices from Finnhub. "Just holding" means putting the whole $10 in at the first check and never selling. The page updates about once an hour while the US market is open. Prices up to 24 December 2026 come from the open dataset <a href="https://huggingface.co/datasets/defeatbeta/yahoo-finance-data">yahoo-finance-data</a> by defeatbeta (ODC-By), without dividends. Later candles are drawn from the checks, so each ends at the day's last check, shortly before the market closes. Decision times are in your own time zone. Charts by TradingView Lightweight Charts™, Copyright © 2026 TradingView, Inc. <a href="https://www.tradingview.com/">tradingview.com</a>. Not financial advice.</footer>
+<footer>Fake money, real prices from Finnhub. "Just holding" means putting the whole $10 in at the first check and never selling. The page updates about once an hour while the US market is open. Prices up to 24 December 2026 come from the open dataset <a href="https://huggingface.co/datasets/defeatbeta/yahoo-finance-data">yahoo-finance-data</a> by defeatbeta (ODC-By), without dividends. Later candles are drawn from the checks, and get their official close the next morning. Decision times are in your own time zone. Charts by TradingView Lightweight Charts™, Copyright © 2026 TradingView, Inc. <a href="https://www.tradingview.com/">tradingview.com</a>. Not financial advice.</footer>
 </main>
 <script src="lightweight-charts.js"></script>
 <script>
@@ -104,6 +121,59 @@ const row = (table, d) => {
   if (d.action !== "hold") tr.className = "trade";
   for (const c of [when(d.time), did[d.action](d), usd(d.price), d.reason]) tr.insertCell().textContent = c;
 };
+
+// Shows the plan and the lessons, which are Markdown files. Everything goes in as text, never as HTML.
+function inline(parent, text) {
+  for (const part of text.split(/(\*\*.+?\*\*|\[[^\]]+\]\(https:[^)\s]+\)|`[^`]+`)/)) {
+    const link = part.match(/^\[(.+)\]\((.+)\)$/);
+    if (part.startsWith("**")) add(parent, "b", part.slice(2, -2));
+    else if (link) add(parent, "a", link[1]).href = link[2];
+    else parent.append(part.replaceAll("`", ""));
+  }
+}
+function markdown(parent, text) {
+  for (const block of text.replace(/<!--.*?-->/g, "").replace(/^(#+ .+)$/gm, "$1\n").split(/\n\s*\n/)) {
+    const lines = block.trim().split("\n"), heading = lines[0].match(/^(#+) (.+)/);
+    if (!lines[0]) continue;
+    if (heading) inline(add(parent, heading[1].length === 1 ? "h2" : "h3"), heading[2]);
+    else if (lines[0].startsWith("|")) {
+      const t = add(add(parent, "div", null, "scroll"), "table");
+      lines.filter(l => !/^[|\s:-]+$/.test(l)).forEach((l, i) => {
+        const tr = add(i ? t.tBodies[0] || t.createTBody() : t.createTHead(), "tr");
+        for (const cell of l.trim().slice(1, -1).split("|")) inline(add(tr, i ? "td" : "th"), cell.trim());
+      });
+    } else if (lines[0].startsWith("- ")) {
+      const ul = add(parent, "ul");
+      for (const l of block.trim().split(/\n(?=- )/)) inline(add(ul, "li"), l.slice(2));
+    } else inline(add(parent, "p"), lines.join(" "));
+  }
+}
+function showLearning(d) {
+  if (d.plan) {
+    markdown($("plan"), d.plan);
+    $("plan").hidden = false;
+  }
+  if (d.lessons) {
+    const [top, ...rest] = d.lessons.split(/^## (?=L\d+\. |Dropped)/m);
+    markdown(add($("lessons"), "div", null, "text"), top);
+    for (const lesson of rest) {
+      const box = add($("lessons"), "details"), end = lesson.indexOf("\n");
+      add(box, "summary", lesson.slice(0, end));
+      markdown(add(box, "div", null, "text"), lesson.slice(end));
+    }
+    $("lessons").hidden = false;
+  }
+  const mine = (d.forecasts || []).filter(f => f.by === "claude").sort((a, b) => a.day < b.day ? 1 : a.day > b.day ? -1 : 0).slice(0, 15);
+  const pct = (n, digits = 1) => (n < 0 ? "\u2212" : "+") + Math.abs(n).toFixed(digits) + "%";
+  for (const f of mine) {
+    const tr = $("guesses").tBodies[0].insertRow();
+    let end = "Not known yet";
+    if (f.problem) end = "Not scored: " + f.problem;
+    else if (f.move != null) end = `${pct(f.move, 2)}. ${f.inside ? "Inside the range" : "Outside the range"}${f.direction_right == null ? "" : f.direction_right ? ", direction right" : ", direction wrong"}.`;
+    for (const c of [when(f.day, {timeZone: "UTC", day: "numeric", month: "short"}), f.symbol, `${f.up}% up, ${pct(f.low)} to ${pct(f.high)}`, end]) tr.insertCell().textContent = c;
+  }
+  $("forecasts").hidden = !mine.length;
+}
 
 // Both charts share this look. The page keeps scrolling with the wheel and with one finger.
 const chart = (box, more) => LightweightCharts.createChart(box, {
@@ -151,6 +221,10 @@ function dailyBars(h, d) {
     b.low = Math.min(b.low, c.price, c.day.low ?? c.price);
     b.close = c.price;
     later.set(time, b);
+  }
+  for (const [time, b] of later) {
+    const close = d.closes?.[d.symbol]?.[time];
+    if (close) Object.assign(b, {close, high: Math.max(b.high, close), low: Math.min(b.low, close)});
   }
   return bars.concat([...later.values()]);
 }
@@ -273,6 +347,7 @@ load("data.json").then(d => {
   show(d);
   load("history.json").then(h => showCandles(h, d)).catch(e => console.error(e));
   showWorth(d);
+  showLearning(d);
 }).catch(failed);
 }
 </script>
