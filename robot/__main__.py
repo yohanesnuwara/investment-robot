@@ -51,8 +51,8 @@ def main(argv=None):
 
 
 def quote(cfg, source, now):
-    price, price_at = source.last_price(cfg.symbol)
-    return limits.Quote(now, price, price_at, source.market_hours(now.astimezone(ledger.NEW_YORK).date()))
+    price, price_at, day = source.last_price(cfg.symbol)
+    return limits.Quote(now, price, price_at, source.market_hours(now.astimezone(ledger.NEW_YORK).date()), day)
 
 
 def look(cfg, source, now=None, trades_path=ledger.DEFAULT_PATH, journal_path=journal.DEFAULT_PATH):
@@ -100,7 +100,7 @@ def decide(
         trade = ledger.Trade(now, cfg.symbol, action, limits.shares_for(cfg, led, q, action, usd), q.price, reason)
         ledger.append(trade, trades_path)
         led, usd = ledger.build(ledger.read(trades_path), cfg), trade.usd
-    journal.add(notes, now=now, price=q.price, action=action, usd=usd, reason=reason, led=led, path=journal_path)
+    journal.add(notes, now=now, price=q.price, day=q.day, action=action, usd=usd, reason=reason, led=led, path=journal_path)
     return notes["decisions"][-1] | {"cash_usd": round(led.cash, 2), "shares": led.shares}
 
 

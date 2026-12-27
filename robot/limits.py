@@ -18,6 +18,7 @@ class Quote:
     price: Decimal
     price_at: datetime
     hours: tuple[time, time] | None  # today's opening and closing time in New York, None if closed
+    day: dict  # open, high and low so far
 
 
 def not_now(cfg, q: Quote):

@@ -52,12 +52,13 @@ class Finnhub:
         return r.json(parse_float=Decimal)
 
     def last_price(self, symbol):
-        """The last price and when it was traded."""
+        """The last price, when it was traded, and the day's open, high and low so far."""
         q = self._get("/quote", symbol=symbol)
         # Finnhub answers an unknown stock with zeros instead of an error.
         if not q.get("c") or not q.get("t"):
             raise PriceError(f"Finnhub has no price for {symbol}")
-        return Decimal(q["c"]), from_unix(q["t"])
+        day = {name: q[key] for name, key in (("open", "o"), ("high", "h"), ("low", "l")) if q.get(key)}
+        return Decimal(q["c"]), from_unix(q["t"]), day
 
     def market_hours(self, day):
         """When the US market opens and closes on this New York date, or None if it stays closed."""

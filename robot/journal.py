@@ -38,13 +38,14 @@ def read(cfg, trades, path=DEFAULT_PATH):
     return data
 
 
-def add(data, *, now, price, action, usd, reason, led, path=DEFAULT_PATH):
+def add(data, *, now, price, day, action, usd, reason, led, path=DEFAULT_PATH):
     """Notes a decision, and the account next to putting the whole budget in at the first check."""
     first = Decimal(str(data["decisions"][0]["price"])) if data["decisions"] else price
     data["decisions"].append(
         {
             "time": now.isoformat(timespec="seconds"),
             "price": float(price),
+            "day": {name: float(value) for name, value in day.items()},
             "action": action,
             "usd": usd and round(float(usd), 2),
             "reason": reason,

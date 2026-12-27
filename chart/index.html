@@ -4,53 +4,53 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Robot trading chart</title>
-<meta name="claude:search" content="A trading journal and chart for an AI agent that trades one stock with ten dollars of fake money. It shows the latest decision and its reason, the price at each hourly check, the points where it bought and sold, its result next to simply holding the stock, and the stock's past prices with the events that moved them. White and orange lines on deep blue, like a small stock-market dashboard.">
+<meta name="claude:search" content="A trading journal and chart for an AI agent that trades one stock with ten dollars of fake money. It shows the latest decision and its reason, a candlestick chart with the stock's past prices, the events that moved them and the points where the agent bought and sold, and its result next to simply holding the stock. Green and red candles on near-black, in the style of TradingView.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300;400;600&display=swap">
 <style>
-:root{color-scheme:dark;--bg:#0a2540;--ink:#fff;--soft:#b9cbe0;--line:#294563;--claude:#e76624;--held:#338ced}
+:root{color-scheme:dark;--bg:#131722;--ink:#f0f3fa;--soft:#b2b5be;--line:#2a2e39;--up:#089981;--down:#f23645;--claude:#e76624;--held:#338ced}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
 main{max-width:1240px;margin:auto;padding:clamp(24px,4vw,48px) max(16px,4vw)}
 h1{font-weight:300;font-size:clamp(32px,6vw,52px);line-height:1.08;margin:0 0 10px;text-wrap:balance}
 h2{font-weight:600;font-size:17px;margin:36px 0 4px}
 p{margin:0;color:var(--soft);max-width:70ch;font-size:17px}
+a{color:inherit;text-underline-offset:3px}
 dl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin:26px 0 0;border-top:1px solid var(--line);padding-top:16px}
 dt{color:var(--soft);font-size:14px;line-height:1.3}
 dd{margin:2px 0 0;font-size:clamp(24px,5vw,34px);font-weight:300;line-height:1.2}
 .key{display:inline-block;width:16px;height:3px;border-radius:2px;vertical-align:middle;margin-right:7px}
-.plot{position:relative;margin-top:8px}
-svg{display:block;width:100%;overflow:visible;outline-offset:6px;touch-action:pan-y}
-#price{height:clamp(260px,42vh,400px)}
-#value{height:190px}
-text{font:13px "Hanken Grotesk",system-ui,sans-serif;fill:var(--soft);font-variant-numeric:tabular-nums;paint-order:stroke;stroke:var(--bg);stroke-width:5px;stroke-linejoin:round}
-text.strong{fill:var(--ink);font-weight:600}
-.tip{position:absolute;top:0;pointer-events:none;background:#14365a;border-radius:6px;padding:8px 12px;font-size:14px;line-height:1.45;white-space:nowrap}
-.tip b{font-weight:600}
-.tip span{color:var(--soft)}
-.scroll{overflow-x:auto}
-table{border-collapse:collapse;width:100%;margin-top:8px;font-size:15px}
-th{font-weight:400;color:var(--soft);text-align:left;font-size:14px}
-th,td{padding:8px 14px 8px 0;border-bottom:1px solid var(--line);vertical-align:top}
-td{font-variant-numeric:tabular-nums;white-space:nowrap}
-td:last-child{white-space:normal;min-width:240px}
-tr.trade td:nth-child(2){font-weight:600}
-.wide{width:60%}
-summary{cursor:pointer;padding:12px 0;min-height:44px}
-details{margin-top:24px}
-.note{font-size:14px}
-.ranges{display:flex;gap:8px;margin:10px 0 0}
-button{font:inherit;font-size:15px;min-height:44px;padding:0 16px;border-radius:22px;border:1px solid var(--line);background:none;color:var(--soft);cursor:pointer}
-button[aria-pressed=true]{background:#14365a;color:var(--ink)}
-button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
-#past{height:clamp(240px,38vh,360px)}
+.dashed{height:0;border-top:3px dashed var(--claude);border-radius:0}
+.arrow{font-style:normal;color:var(--claude);margin-right:5px}
+.arrow + .arrow{margin-left:9px}
+#lines{margin:8px 0 0}
+.read{display:flex;flex-wrap:wrap;gap:0 14px;margin:0 0 8px;font-size:15px;color:var(--soft);font-variant-numeric:tabular-nums}
+.read b{font-weight:400;color:var(--ink)}
+.read .up{color:var(--up)}
+.read .down{color:#f7525f}
+#candles{height:clamp(360px,62vh,560px)}
+#value{height:240px}
+.ranges{display:flex;margin:4px 0 0 -10px}
+button{font:inherit;font-size:15px;min-width:44px;min-height:44px;padding:0 10px;border:0;border-radius:6px;background:none;color:var(--soft);cursor:pointer}
+button:hover{background:var(--line)}
+button[aria-pressed=true]{color:var(--ink);font-weight:600;background:var(--line)}
+button:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
 #events{margin:10px 0 0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,420px),1fr));column-gap:40px;counter-reset:n}
 #events li{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:0 8px;padding:8px 0;border-bottom:1px solid var(--line);font-size:15px;counter-increment:n}
 #events li::before{content:counter(n);font-weight:600}
 #events span{color:var(--soft)}
 #events b{font-weight:400;font-variant-numeric:tabular-nums}
-text.number{fill:var(--bg);stroke:none;font-weight:600}
+.scroll{overflow-x:auto}
+.scroll table{border-collapse:collapse;width:100%;margin-top:8px;font-size:15px}
+.scroll th{font-weight:400;color:var(--soft);text-align:left;font-size:14px}
+.scroll :is(th,td){padding:8px 14px 8px 0;border-bottom:1px solid var(--line);vertical-align:top}
+.scroll td{font-variant-numeric:tabular-nums;white-space:nowrap}
+.scroll td:last-child{white-space:normal;min-width:240px}
+.scroll tr.trade td:nth-child(2){font-weight:600}
+.wide{width:60%}
+summary{cursor:pointer;padding:12px 0;min-height:44px}
+details{margin-top:24px}
 footer{margin-top:32px;font-size:14px;color:var(--soft)}
-@media(max-width:600px){thead{display:none}tr{display:grid;grid-template-columns:auto auto 1fr;padding:10px 0;border-bottom:1px solid var(--line)}td{border:0;padding:0 14px 0 0}td:last-child{grid-column:1/-1;min-width:0;padding-top:4px;color:var(--soft)}}
+@media(max-width:600px){.scroll thead{display:none}.scroll tr{display:grid;grid-template-columns:auto auto 1fr;padding:10px 0;border-bottom:1px solid var(--line)}.scroll td{border:0;padding:0 14px 0 0}.scroll td:last-child{grid-column:1/-1;min-width:0;padding-top:4px;color:var(--soft)}}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -63,143 +63,66 @@ footer{margin-top:32px;font-size:14px;color:var(--soft)}
 <div><dt><i class="key" style="background:var(--claude)"></i>Claude</dt><dd id="kclaude"></dd></div>
 <div><dt><i class="key" style="background:var(--held)"></i>Just holding</dt><dd id="kheld"></dd></div>
 </dl>
-<section id="charts" hidden>
-<h2>Price at each check</h2>
-<p class="note" id="average" hidden></p>
-<div class="plot"><svg id="price" tabindex="0" role="img" aria-label="Price at each check. Use the left and right arrow keys to read values."></svg><div class="tip" hidden></div></div>
-<h2>What the $10 is worth</h2>
-<div class="plot"><svg id="value" tabindex="0" role="img" aria-label="Value of Claude's ten dollars next to just holding. Use the left and right arrow keys to read values."></svg><div class="tip" hidden></div></div>
-</section>
-<section id="history" hidden>
-<h2>Ormat's price before and since the start</h2>
-<div class="ranges" id="ranges"><button type="button" id="r1" aria-pressed="true">1 year</button><button type="button" id="r5" aria-pressed="false">5 years</button><button type="button" id="r22" aria-pressed="false">Since 2004</button></div>
-<div class="plot"><svg id="past" tabindex="0" role="img" aria-label="Past prices of the stock. Use the left and right arrow keys to read values."></svg><div class="tip" hidden></div></div>
+<section id="market" hidden>
+<h2 id="stock"></h2>
+<p class="read" id="bar"></p>
+<div id="candles" role="img" aria-label="Candlestick chart of the stock price, with numbered events and Claude's trades. The events and decisions are also listed below."></div>
+<div class="ranges" id="ranges"></div>
+<p class="read" id="lines"><span><i class="key" style="background:#2962ff"></i>Highest and lowest price of the past year</span><span id="paid" hidden><i class="key dashed"></i>Average price Claude paid</span><span id="arrows" hidden><i class="arrow">▲</i>Claude bought <i class="arrow">▼</i>Claude sold</span></p>
 <ol id="events"></ol>
+</section>
+<section id="result" hidden>
+<h2>What the $10 is worth</h2>
+<p class="read" id="worth"></p>
+<div id="value" role="img" aria-label="Value of Claude's ten dollars next to just holding, at each check."></div>
 </section>
 <section id="log" hidden>
 <h2>Decisions</h2>
 <div class="scroll"><table id="recent"><thead><tr><th>When</th><th>Decision</th><th>Price</th><th class="wide">Why</th></tr></thead><tbody></tbody></table></div>
 <details id="older" hidden><summary>Earlier decisions</summary><div class="scroll"><table id="earlier"><thead><tr><th>When</th><th>Decision</th><th>Price</th><th class="wide">Why</th></tr></thead><tbody></tbody></table></div></details>
 </section>
-<footer>Fake money, real prices from Finnhub. Past prices up to 24 December 2026 come from the open dataset yahoo-finance-data by defeatbeta (ODC-By), without dividends. "Just holding" means putting the whole $10 in at the first check and never selling. The page updates about once an hour while the US market is open. Times are in your own time zone. Not financial advice.</footer>
+<footer>Fake money, real prices from Finnhub. "Just holding" means putting the whole $10 in at the first check and never selling. The page updates about once an hour while the US market is open. Prices up to 24 December 2026 come from the open dataset <a href="https://huggingface.co/datasets/defeatbeta/yahoo-finance-data">yahoo-finance-data</a> by defeatbeta (ODC-By), without dividends. Later candles are drawn from the checks, so each ends at the day's last check, shortly before the market closes. Decision times are in your own time zone. Charts by TradingView Lightweight Charts™, Copyright © 2026 TradingView, Inc. <a href="https://www.tradingview.com/">tradingview.com</a>. Not financial advice.</footer>
 </main>
+<script src="lightweight-charts.js"></script>
 <script>
 {
 const $ = id => document.getElementById(id);
+const css = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 const usd = n => "$" + n.toFixed(2);
 const when = (t, o = {day: "numeric", month: "short", hour: "2-digit", minute: "2-digit"}) => new Intl.DateTimeFormat("en-GB", o).format(new Date(t));
-const put = (parent, tag, attrs, text) => {
-  const e = document.createElementNS("http://www.w3.org/2000/svg", tag);
-  for (const k in attrs) e.setAttribute(k, attrs[k]);
+const add = (parent, tag, text, cls) => {
+  const e = document.createElement(tag);
   if (text != null) e.textContent = text;
+  if (cls) e.className = cls;
   parent.append(e);
   return e;
 };
+const signed = (n, end = "") => (n < 0 ? "\u2212" : "+") + Math.abs(n).toFixed(2) + end;
 const did = {buy: d => "Bought " + usd(d.usd), sell: d => "Sold " + usd(d.usd), hold: () => "No change"};
 const row = (table, d) => {
   const tr = table.tBodies[0].insertRow();
   if (d.action !== "hold") tr.className = "trade";
   for (const c of [when(d.time), did[d.action](d), usd(d.price), d.reason]) tr.insertCell().textContent = c;
 };
-const ticks = (lo, hi) => {
-  const raw = (hi - lo) / 4, p = 10 ** Math.floor(Math.log10(raw)), step = [1, 2, 2.5, 5, 10].map(m => m * p).find(s => s >= raw);
-  const out = [];
-  for (let v = Math.ceil(lo / step) * step; v <= hi + 1e-9; v += step) out.push(v);
-  return out;
-};
 
-const clock = {day: "numeric", month: "short", hour: "2-digit", minute: "2-digit"}, day = {day: "numeric", month: "short"};
-
-// One chart: lines over evenly spaced checks, so nights and weekends leave no gaps.
-function plot(svg, d, series, refs, marks, minSpan, tick = day, full = clock) {
-  const n = d.decisions.length, tip = svg.nextElementSibling;
-  let at = -1, move = () => {};
-  const draw = () => {
-    svg.replaceChildren();
-    const W = svg.clientWidth, H = svg.clientHeight, L = 52, R = 14, B = 26;
-    const room = marks.some(m => m.side) ? 36 : 0, T = 12 + room; // space for the Bought and Sold labels
-    const all = series.flatMap(s => d.decisions.map(c => c[s.k])).concat(refs.map(r => r.v));
-    let lo = Math.min(...all), hi = Math.max(...all);
-    const pad = Math.max((hi - lo) * 0.08, (minSpan * hi - (hi - lo)) / 2);
-    lo -= pad; hi += pad;
-    const x = i => n === 1 ? (L + W - R) / 2 : L + 6 + i * (W - L - R - 12) / (n - 1);
-    const y = v => T + (hi - v) * (H - T - B - room) / (hi - lo);
-    const levels = ticks(lo, hi), digits = levels.some(v => Math.abs(v - Math.round(v)) > 1e-6) ? 2 : 0;
-    for (const v of levels) {
-      put(svg, "line", {x1: L, x2: W - R, y1: y(v), y2: y(v), stroke: "var(--line)"});
-      put(svg, "text", {x: L - 8, y: y(v) + 4, "text-anchor": "end"}, "$" + v.toFixed(digits));
-    }
-    let last = "", edge = -99;
-    d.decisions.forEach((c, i) => {
-      const name = when(c.time, tick);
-      if (name !== last && x(i) - edge > 62 && x(i) < W - 34) {
-        put(svg, "text", {x: x(i), y: H - 6, "text-anchor": n === 1 ? "middle" : "start"}, name);
-        edge = x(i);
-      }
-      last = name;
-    });
-    for (const r of refs) {
-      put(svg, "line", {x1: L, x2: W - R, y1: y(r.v), y2: y(r.v), stroke: "var(--soft)", "stroke-width": 1.5, "stroke-dasharray": "6 4"});
-    }
-    for (const s of series) {
-      put(svg, "polyline", {points: d.decisions.map((c, i) => x(i) + "," + y(c[s.k])).join(" "), fill: "none", stroke: s.color, "stroke-width": s.width, "stroke-linejoin": "round", "stroke-linecap": "round"});
-      put(svg, "circle", {cx: x(n - 1), cy: y(d.decisions[n - 1][s.k]), r: s.width + 2, fill: s.color});
-    }
-    for (const m of marks) {
-      if (m.number) {
-        put(svg, "circle", {cx: x(m.i), cy: y(m.price), r: 10, fill: "var(--ink)", stroke: "var(--bg)", "stroke-width": 2});
-        put(svg, "text", {class: "number", x: x(m.i), y: y(m.price) + 4.5, "text-anchor": "middle"}, m.number);
-        continue;
-      }
-      const up = m.side === "buy", cx = x(m.i), cy = y(m.price), s = up ? 1 : -1;
-      put(svg, "path", {d: `M${cx} ${cy + 5 * s}l8 ${14 * s}h-16z`, fill: "var(--claude)", stroke: "var(--bg)", "stroke-width": 2});
-      put(svg, "text", {class: "strong", x: cx, y: cy + (up ? 34 : -25), "text-anchor": cx < L + 30 ? "start" : cx > W - 40 ? "end" : "middle"}, up ? "Bought" : "Sold");
-    }
-    const cross = put(svg, "line", {y1: T, y2: H - B, stroke: "var(--soft)", visibility: "hidden"});
-    move = i => {
-      at = i;
-      tip.hidden = i < 0;
-      cross.setAttribute("visibility", i < 0 ? "hidden" : "visible");
-      if (i < 0) return;
-      cross.setAttribute("x1", x(i)); cross.setAttribute("x2", x(i));
-      tip.replaceChildren();
-      const c = d.decisions[i], head = document.createElement("span");
-      head.textContent = when(c.time, full);
-      tip.append(head);
-      for (const s of series.concat(refs)) {
-        const line = document.createElement("div"), b = document.createElement("b"), name = document.createElement("span");
-        if (s.color) { const k = document.createElement("i"); k.className = "key"; k.style.background = s.color; line.append(k); }
-        b.textContent = usd(s.k ? c[s.k] : s.v);
-        name.textContent = " " + s.name.toLowerCase();
-        line.append(b, name);
-        tip.append(line);
-      }
-      const w = tip.offsetWidth;
-      tip.style.left = Math.max(0, x(i) + 14 + w > W ? x(i) - 14 - w : x(i) + 14) + "px";
-    };
-    svg.onpointermove = e => {
-      const px = e.clientX - svg.getBoundingClientRect().left;
-      move(n === 1 ? 0 : Math.max(0, Math.min(n - 1, Math.round((px - L - 6) / ((W - L - R - 12) / (n - 1))))));
-    };
-    move(-1);
-  };
-  svg.onpointerleave = svg.onblur = () => move(-1);
-  svg.onkeydown = e => {
-    const s = {ArrowLeft: -1, ArrowRight: 1}[e.key];
-    if (!s) return;
-    e.preventDefault();
-    move(at < 0 ? n - 1 : Math.max(0, Math.min(n - 1, at + s)));
-  };
-  const sizes = new ResizeObserver(draw);
-  sizes.observe(svg);
-  return () => sizes.disconnect();
-}
+// Both charts share this look. The page keeps scrolling with the wheel and with one finger.
+const chart = (box, more) => LightweightCharts.createChart(box, {
+  autoSize: true,
+  layout: {background: {color: css("--bg")}, textColor: css("--soft"), fontSize: 13, fontFamily: '"Hanken Grotesk", system-ui, sans-serif', attributionLogo: box.id === "candles"},
+  grid: {vertLines: {color: "#1f2430"}, horzLines: {color: "#1f2430"}},
+  rightPriceScale: {borderColor: css("--line"), entireTextOnly: true},
+  timeScale: {borderColor: css("--line"), rightOffset: 2, minBarSpacing: 0.3, tickMarkMaxCharacterLength: 5, ...more},
+  crosshair: {mode: LightweightCharts.CrosshairMode.Normal},
+  localization: {locale: "en-GB", dateFormat: "dd MMM yyyy"},
+  handleScroll: {mouseWheel: false, vertTouchDrag: false},
+  handleScale: {mouseWheel: false},
+});
 
 function show(d) {
   const all = d.decisions, c = all[all.length - 1];
   if (!c) {
     $("title").textContent = `Claude is waiting to start with ${d.company}`;
-    $("why").textContent = `It has ${usd(d.budget)} of fake money. The first decision comes when the US market opens, and its own charts start then.`;
+    $("why").textContent = `It has ${usd(d.budget)} of fake money. The first decision comes when the US market opens.`;
     return;
   }
   const gap = c.claude - c.just_holding;
@@ -209,61 +132,148 @@ function show(d) {
   $("kprice").textContent = usd(c.price);
   $("kclaude").textContent = usd(c.claude);
   $("kheld").textContent = usd(c.just_holding);
-  for (const id of ["figures", "charts", "log"]) $(id).hidden = false;
+  $("figures").hidden = $("log").hidden = false;
   const newest = [...all].reverse();
   for (const x of newest.slice(0, 14)) row($("recent"), x);
   for (const x of newest.slice(14)) row($("earlier"), x);
   $("older").hidden = all.length <= 14;
-  const marks = all.map((x, i) => ({side: x.action, price: x.price, i})).filter(m => m.side !== "hold");
-  const refs = d.account.average_price ? [{name: "Average buy price", v: d.account.average_price}] : [];
-  if (refs.length) $("average").textContent = `Dashed line: average buy price ${usd(refs[0].v)}`;
-  $("average").hidden = !refs.length;
-  plot($("price"), d, [{k: "price", name: "Price", color: "var(--ink)", width: 2}], refs, marks, 0.04);
-  plot($("value"), d, [{k: "just_holding", name: "Just holding", color: "var(--held)", width: 4}, {k: "claude", name: "Claude", color: "var(--claude)", width: 2}], [], [], 0.04);
 }
 
-// Past prices, continued with the last check of each later day.
-function showHistory(h, d) {
-  const end = h.daily[h.daily.length - 1][0], later = new Map();
-  for (const c of d.decisions) if (c.time.slice(0, 10) > end) later.set(c.time.slice(0, 10), c.price);
-  const since = [...later], utc = {timeZone: "UTC"}, year = {...utc, year: "numeric"}, whole = {...utc, day: "numeric", month: "short", year: "numeric"};
-  const from = +end.slice(0, 4) - 5 + end.slice(4);
-  const ranges = {
-    r1: [h.daily, {...utc, month: "short", year: "2-digit"}],
-    r5: [h.weekly.filter(p => p[0] >= from), year],
-    r22: [h.weekly, year],
-  };
-  let stop = () => {};
-  const pick = id => {
-    stop();
-    for (const b of $("ranges").children) b.setAttribute("aria-pressed", b.id === id);
-    const points = ranges[id][0].concat(since).map(([time, price]) => ({time, price}));
-    const marks = id === "r1" ? h.events.map((e, k) => ({number: k + 1, i: points.findIndex(p => p.time === e.date), price: points.find(p => p.time === e.date).price})) : [];
-    $("events").hidden = id !== "r1";
-    stop = plot($("past"), {decisions: points}, [{k: "price", name: "Price", color: "var(--ink)", width: 2}], [], marks, 0.04, ranges[id][1], whole);
-  };
-  for (const e of h.events) {
-    const li = document.createElement("li"), what = document.createElement("div"), date = document.createElement("span"), move = document.createElement("b");
-    date.textContent = when(e.date, {...utc, ...day}) + " ";
-    what.append(date, e.text);
-    move.textContent = (e.move > 0 ? "+" : "\u2212") + Math.abs(e.move).toFixed(1) + "%";
-    li.append(what, move);
-    $("events").append(li);
+// One candle for each day: the past from history.json, then the days since from the checks.
+function dailyBars(h, d) {
+  const bars = h.days.map(([time, open, high, low, close]) => ({time, open, high, low, close}));
+  const end = bars[bars.length - 1].time, later = new Map();
+  for (const c of d.decisions) {
+    const time = c.time.slice(0, 10);
+    if (time <= end) continue;
+    const b = later.get(time) || {time, open: c.day.open ?? c.price, high: c.price, low: c.price};
+    b.high = Math.max(b.high, c.price, c.day.high ?? c.price);
+    b.low = Math.min(b.low, c.price, c.day.low ?? c.price);
+    b.close = c.price;
+    later.set(time, b);
   }
-  for (const b of $("ranges").children) b.onclick = () => pick(b.id);
-  $("history").hidden = false;
-  pick("r1");
+  return bars.concat([...later.values()]);
+}
+
+const bucket = {
+  "day": t => t,
+  "week": t => { const x = new Date(t); x.setUTCDate(x.getUTCDate() - (x.getUTCDay() + 6) % 7); return x.toISOString().slice(0, 10); },
+  "month": t => t.slice(0, 7) + "-01",
+};
+function group(bars, unit) {
+  const out = new Map();
+  for (const b of bars) {
+    const time = bucket[unit](b.time), g = out.get(time);
+    if (g) Object.assign(g, {high: Math.max(g.high, b.high), low: Math.min(g.low, b.low), close: b.close});
+    else out.set(time, {...b, time});
+  }
+  return [...out.values()];
+}
+
+function showCandles(h, d) {
+  const days = dailyBars(h, d), last = days[days.length - 1].time;
+  const back = months => { const x = new Date(last); x.setUTCMonth(x.getUTCMonth() - months); return x.toISOString().slice(0, 10); };
+  const ranges = {"1M": ["day", back(1)], "3M": ["day", back(3)], "6M": ["day", back(6)], "YTD": ["day", last.slice(0, 4) + "-01-01"], "1Y": ["day", back(12)], "5Y": ["week", back(60)], "All": ["month", ""]};
+  $("market").hidden = false;
+  const box = chart($("candles"), {});
+  const up = css("--up"), down = css("--down");
+  const candles = box.addSeries(LightweightCharts.CandlestickSeries, {upColor: up, downColor: down, wickUpColor: up, wickDownColor: down, borderVisible: false, priceLineStyle: LightweightCharts.LineStyle.Dotted});
+  const year = days.filter(b => b.time >= back(12));
+  const level = (price, color, lineStyle) => candles.createPriceLine({price, color, lineStyle, lineWidth: 2, axisLabelVisible: true});
+  level(Math.max(...year.map(b => b.high)), "#2962ff", LightweightCharts.LineStyle.Solid);
+  level(Math.min(...year.map(b => b.low)), "#2962ff", LightweightCharts.LineStyle.Solid);
+  if (d.account?.average_price) level(d.account.average_price, css("--claude"), LightweightCharts.LineStyle.Dashed);
+  $("paid").hidden = !d.account?.average_price;
+  $("arrows").hidden = !d.decisions.some(c => c.action !== "hold");
+  const marks = LightweightCharts.createSeriesMarkers(candles, []);
+  let bars = [];
+  const read = i => {
+    const b = bars[i], before = bars[i - 1], change = before && b.close - before.close;
+    $("bar").replaceChildren();
+    add($("bar"), "span", when(b.time, {timeZone: "UTC", day: "numeric", month: "short", year: "numeric"}));
+    for (const [name, k] of [["O", "open"], ["H", "high"], ["L", "low"], ["C", "close"]]) {
+      const s = add($("bar"), "span", name + " ");
+      add(s, "b", b[k].toFixed(2));
+    }
+    if (before) add($("bar"), "span", `${signed(change)} (${signed(change / before.close * 100, "%")})`, change < 0 ? "down" : "up");
+  };
+  const pick = name => {
+    const [unit, from] = ranges[name];
+    for (const b of $("ranges").children) b.setAttribute("aria-pressed", b.textContent === name);
+    $("stock").textContent = `${d.company}, one candle for each ${unit}`;
+    bars = group(days, unit);
+    candles.setData(bars);
+    const list = unit === "day" ? h.events.map((e, k) => ({time: e.date, position: "aboveBar", shape: "circle", size: 0.5, color: css("--soft"), text: String(k + 1)})) : [];
+    const seen = new Set();
+    for (const c of d.decisions) {
+      const time = bucket[unit](c.time.slice(0, 10)), key = time + c.action;
+      if (c.action === "hold" || seen.has(key)) continue;
+      seen.add(key);
+      list.push(c.action === "buy" ? {time, position: "belowBar", shape: "arrowUp", color: css("--claude")} : {time, position: "aboveBar", shape: "arrowDown", color: css("--claude")});
+    }
+    marks.setMarkers(list.sort((a, b) => a.time < b.time ? -1 : a.time > b.time ? 1 : 0));
+    $("events").hidden = unit !== "day";
+    const first = Math.max(0, bars.findIndex(b => b.time >= from));
+    box.timeScale().setVisibleLogicalRange({from: first - 0.5, to: bars.length + Math.ceil((bars.length - first) * 0.03)});
+    read(bars.length - 1);
+  };
+  box.subscribeCrosshairMove(p => {
+    const i = p.time ? bars.findIndex(b => b.time === p.time) : -1;
+    if (bars.length) read(i < 0 ? bars.length - 1 : i);
+  });
+  for (const name in ranges) {
+    const b = add($("ranges"), "button", name);
+    b.type = "button";
+    b.onclick = () => pick(name);
+  }
+  for (const e of h.events) {
+    const li = add($("events"), "li"), what = add(li, "div");
+    add(what, "span", when(e.date, {timeZone: "UTC", day: "numeric", month: "short"}) + " ");
+    what.append(e.text);
+    add(li, "b", (e.move > 0 ? "+" : "\u2212") + Math.abs(e.move).toFixed(1) + "%");
+  }
+  pick("1Y");
+}
+
+function showWorth(d) {
+  if (!d.decisions.length) return;
+  $("result").hidden = false;
+  const box = chart($("value"), {timeVisible: true, secondsVisible: false, tickMarkFormatter: (t, type) => when(t * 1000, type < 3 ? {timeZone: "UTC", day: "numeric", month: "short"} : {timeZone: "UTC", hour: "2-digit", minute: "2-digit"})});
+  // The library shows UTC, so times are shifted to the viewer's own zone.
+  const local = t => Math.floor(Date.parse(t) / 1000) - new Date(t).getTimezoneOffset() * 60;
+  const points = new Map(d.decisions.map(c => [local(c.time), c]));
+  const read = c => {
+    $("worth").replaceChildren();
+    add($("worth"), "span", when(c.time));
+    for (const [name, k, color] of [["Claude", "claude", "--claude"], ["Just holding", "just_holding", "--held"]]) {
+      const s = add($("worth"), "span");
+      add(s, "i", null, "key").style.background = `var(${color})`;
+      s.append(name + " ");
+      add(s, "b", usd(c[k]));
+    }
+  };
+  for (const [k, color, lineWidth] of [["just_holding", "--held", 4], ["claude", "--claude", 2]]) {
+    box.addSeries(LightweightCharts.LineSeries, {color: css(color), lineWidth, priceLineVisible: false, pointMarkersVisible: points.size < 3})
+      .setData([...points].map(([time, c]) => ({time, value: c[k]})));
+  }
+  const last = d.decisions[d.decisions.length - 1];
+  box.subscribeCrosshairMove(p => read(points.get(p.time) || last));
+  read(last);
+  const n = points.size, edge = Math.max(0.5, n * 0.06);
+  box.timeScale().setVisibleLogicalRange({from: -edge, to: n - 1 + edge});
 }
 
 const load = name => fetch(name).then(r => { if (!r.ok) throw Error(r.status); return r.json(); });
+const failed = e => {
+  $("title").textContent = "The chart could not be loaded";
+  $("why").textContent = "Reload the page. If it still fails, ask Claude to update the chart page again.";
+  console.error(e);
+};
 load("data.json").then(d => {
   show(d);
-  load("history.json").then(h => showHistory(h, d)).catch(e => console.error(e));
-}).catch(e => {
-  $("title").textContent = "The chart could not be loaded";
-  $("why").textContent = "Reload the page. If it still fails, ask Claude to publish the chart again.";
-  console.error(e);
-});
+  load("history.json").then(h => showCandles(h, d)).catch(e => console.error(e));
+  showWorth(d);
+}).catch(failed);
 }
 </script>
 </body>

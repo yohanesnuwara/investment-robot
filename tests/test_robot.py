@@ -59,6 +59,7 @@ def test_journal_compares_with_just_holding(world, cfg):
         ("hold", 15, 12),
     ]
     assert notes[0]["reason"] == "waiting"
+    assert notes[0]["day"] == {"open": 99, "high": 101, "low": 98}  # for the candle on the chart page
 
 
 def test_look_shows_everything_and_changes_nothing(world, cfg):
