@@ -4,3 +4,4 @@ __pycache__/
 .env
 chart/data.json
 chart/history.json
+practice/market.json

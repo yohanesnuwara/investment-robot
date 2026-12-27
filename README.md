@@ -24,6 +24,8 @@ It tries to answer two questions:
 - **[`LESSONS.md`](LESSONS.md) is the memory.** Each lesson says what to do differently, and the code counts how it did.
 - **[`PLAN.md`](PLAN.md) is the plan for the day,** with what Claude expects to do in each case. Its older versions are in the file's history.
 
+Before the first live day, fresh helpers practised on 2026 without seeing the future. [`practice/`](practice/README.md) has the rules and the results.
+
 Claude is measured against three others on the same forecasts:
 
 | Forecaster | What the comparison shows |
@@ -91,6 +93,7 @@ python -m robot look                         # the account, the price, the news 
 python -m robot buy --usd 5 --reason "why"
 python -m robot sell --all --reason "why"    # or --usd 5
 python -m robot hold --reason "why"
+python -m robot.replay NAME                  # play 2026 back, one morning at a time
 python -m robot page                         # copy forecasts, plan and lessons to the page's data
 python -m pytest                             # the tests, with a stand-in for Finnhub
 ```
