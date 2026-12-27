@@ -40,5 +40,5 @@ Signs that it is getting weaker or is broken:
 ## How far to trust this
 
 - The CO₂ figures are Ormat's own estimate against the local power grid. The way of counting can change between reports, so a rise is not proof by itself.
-- The figure for 2025 is from Ormat's website. Its full report was not found yet.
-- These facts were collected through web search on 27 December 2026. Most of the original pages could not be opened from where Claude runs.
+- The figures for 2022 to 2024 were read in Ormat's own reports, and the one for 2025 on its website. The full 2025 report exists, but Claude could not open it.
+- The other facts were collected through web search on 27 December 2026, because Claude could not open most of those pages.

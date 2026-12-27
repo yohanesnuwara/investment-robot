@@ -2,9 +2,9 @@
  "reason": "Ormat makes power from the heat of the earth, which replaces power from coal, oil and gas.",
  "years": [
   {"year": 2022, "tons": 2209290, "source": "https://www.ormat.com/warehouse/content/files/file_9390.pdf"},
-  {"year": 2023, "tons": 2212508, "source": "https://investor.ormat.com/news-events/news/news-details/2024/Ormat-Releases-2023-Sustainability-Report/default.aspx"},
-  {"year": 2024, "tons": 2488811, "source": "https://investor.ormat.com/news-events/news/news-details/2025/Ormat-Publishes-2024-Sustainability-Report-Marking-60-Years-of-Innovation-and-Impact/default.aspx"},
-  {"year": 2025, "tons": 3046576, "source": "https://www.ormat.com/en/sustainability/overview/main/", "note": "from its website, full report not found yet"}
+  {"year": 2023, "tons": 2212508, "source": "https://www.ormat.com/warehouse/content/files/file_9391.pdf"},
+  {"year": 2024, "tons": 2488811, "source": "https://www.ormat.com/warehouse/content/files/file_9454.pdf"},
+  {"year": 2025, "tons": 3046576, "source": "https://www.ormat.com/en/sustainability/overview/main/", "note": "from its website"}
  ],
  "concerns": [
   {
