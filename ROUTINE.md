@@ -17,7 +17,7 @@ If `change_since_last_check_pct` is 30 or more in either direction, first find o
 
 ## 3. Decide
 
-Before the first decision of the day, read [`BACKGROUND.md`](BACKGROUND.md): what is normal for this stock, and what has moved it before.
+Before the first decision of the day, read [`BACKGROUND.md`](BACKGROUND.md): what is normal for this stock, and what has moved it before. Read [`PLAN.md`](PLAN.md) too: what Claude expected to do. It does not bind the decision.
 
 Think it through before choosing:
 
