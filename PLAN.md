@@ -1,6 +1,6 @@
 # Plan for Monday 28 December 2026
 
-Written at 08:55 New York time, before the market opened. The last close was $149.78.
+Written at 08:53 New York time, before the market opened. The last close was $149.78.
 
 **Leaning:** buy about $5 of First Solar at the first check, and keep the other $5.
 
