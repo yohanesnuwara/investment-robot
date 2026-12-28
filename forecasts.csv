@@ -1,0 +1,13 @@
+day,symbol,by,up,low,high,lessons,reason
+2026-12-28,FSLR,simple,50,-4.1,4.1,,"Up on 50 of 100 days in the past, and the usual size of its moves in the last 3 months."
+2026-12-28,NVDA,simple,54,-7.0,7.0,,"Up on 54 of 100 days in the past, and the usual size of its moves in the last 3 months."
+2026-12-28,MSFT,simple,53,-2.6,2.6,,"Up on 53 of 100 days in the past, and the usual size of its moves in the last 3 months."
+2026-12-28,FSLR,claude,50,-4.2,4.1,L2 L3 L6,"No news about the company itself. A bank naming it a top pick for 2027 is an old theme, and a US strike on Cuba weighs a little on the whole market. The two about cancel out."
+2026-12-28,NVDA,claude,48,-3.9,3.6,L2 L3,"The strike on Cuba is reported to weigh on stocks, but no size is given. The simple range is too wide because a few very large moves this autumn stretch it, and a normal day is under 2%."
+2026-12-28,MSFT,claude,48,-2.8,2.4,L2 L3,"The strike on Cuba weighs on stocks, and a government memo of 27 December on moving jobs abroad names Microsoft. Both are small so far, so only a slight lean down."
+2026-12-28,FSLR,no_lessons,48,-3.7,3.6,,"Fresh backing from Goldman Sachs for 2027 roughly offsets a nervous market after the reported US strike on Cuba, so this is close to a coin flip."
+2026-12-28,NVDA,no_lessons,45,-4.2,3.6,,"The Cuba news is reported to be weighing on stocks, with NVIDIA named, and the China chip export limits are now set to become law."
+2026-12-28,MSFT,no_lessons,45,-2.3,1.9,,"After a 3.2% gain in five days, it faces the same market worry plus a new White House memo on offshoring by federal contractors."
+2026-12-28,FSLR,others,52,-3.9,4.2,,"35 of 47 analysts say buy and Goldman Sachs names it a top pick for 2027, but S&P 500 futures are down about 0.5% before the open. No early price for the stock itself was found."
+2026-12-28,NVDA,others,16,-5.3,0.9,,"People trading before the open already sell: down about 2.7%, after a new law on chip exports to China. Such early moves often shrink during the day."
+2026-12-28,MSFT,others,29,-3.0,1.2,,Down about 0.9% before the open together with other technology stocks.
