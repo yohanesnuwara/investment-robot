@@ -32,6 +32,7 @@ On the first trading day of a week, also go through all lessons. Join those that
 
 - Run `python -m robot facts` and save the output outside the repository.
 - Read [`BACKGROUND.md`](BACKGROUND.md) and `LESSONS.md`, then the facts.
+- Look at `early_prices` first, and at how old each one is. [`BACKGROUND.md`](BACKGROUND.md) shows how often such a move lasts until the close. If First Solar has none, the market's early move says only a little about it.
 - For each stock, run `python -m robot forecast SYMBOL --up 55 --low -2.1 --high 2.4 --lessons "L1 L2" --reason "..."`. The range should hold 8 times in 10. Name only the lessons that were really used.
 - Use only these files for the forecast, so that the comparison with the helper is fair.
 - Then start one helper agent with the text in [`HELPER.md`](HELPER.md), and record its answers unchanged with `--by no_lessons`.

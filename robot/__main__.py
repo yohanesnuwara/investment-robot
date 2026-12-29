@@ -9,7 +9,7 @@ from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
 from . import config, forecast, journal, ledger, limits, posts
-from .finnhub import Finnhub, PriceError
+from .finnhub import COMPARE_WITH, Finnhub, PriceError
 
 ERRORS = (
     config.ConfigError,
@@ -162,7 +162,32 @@ def morning(cfg, source, now=None, files=Files()):
 
 def facts(cfg, source, now=None):
     now = now or datetime.now(timezone.utc)
-    return {"time": now.isoformat(timespec="seconds")} | {s: source.background(s, now) for s in cfg.usual_up_days}
+    return {
+        "time": now.isoformat(timespec="seconds"),
+        "early_prices": {
+            "about": "The newest price since the last close, on New York time. Few shares are traded"
+            " while the market is closed, so it can still change a lot.",
+        }
+        | {s: early_price(source, s, now) for s in [*cfg.usual_up_days, *COMPARE_WITH]},
+    } | {s: source.background(s, now) for s in cfg.usual_up_days}
+
+
+def early_price(source, symbol, now):
+    """How far a stock has moved since its last close, or why that is not known."""
+    try:
+        closes = source.closes(symbol, now)
+        day = max(closes)
+        closed_at = datetime.combine(day, source.market_hours(day)[1], ledger.NEW_YORK)
+        newest = posts.last_price(symbol)
+    except (PriceError, posts.PostsError) as e:
+        return f"not available: {e}"
+    if not newest or newest[1] <= closed_at:
+        return "no price since the last close"
+    price, at = newest
+    return {
+        "change_since_last_close_pct": round((price / closes[day] - 1) * 100, 2),
+        "at": at.astimezone(ledger.NEW_YORK).isoformat(timespec="minutes"),
+    }
 
 
 def predict(cfg, source, symbol, by, up, low, high, lessons, reason, now=None, files=Files()):

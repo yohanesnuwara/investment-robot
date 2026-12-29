@@ -45,6 +45,20 @@ The next report is expected on 22 February 2027, after the market closes. After 
 - **After a day of -5% or worse.** Over the next five days it did no better or worse than the S&P 500 on average (101 cases).
 - **From one day to the next.** Today's move says almost nothing about tomorrow's.
 
+## What an early move says about the close
+
+First Solar, NVIDIA and Microsoft together, December 2021 to December 2026 (1,271 days for each). On average the stock kept almost all of the move it opened with.
+
+| It opened this far from the last close | It also closed on that side |
+|---|---|
+| Less than 0.5% | 57% of days |
+| 0.5 to 1% | 64% |
+| 1 to 2% | 76% |
+| 2 to 4% | 83% |
+| Over 4% | 93% |
+
+These are opening prices. A price from an hour or more before the open is less certain, because news can still come and few shares are traded. An early move helps a forecast but not a trade: by the time the market opens, the price has already moved.
+
 ## What to watch
 
 - US politics: tax credits for making solar panels, tariffs, and rules for new energy projects.

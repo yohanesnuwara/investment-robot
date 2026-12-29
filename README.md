@@ -13,7 +13,7 @@ It tries to answer two questions:
 
 | Part | Who does it |
 |---|---|
-| Collect prices, news, filings, earnings, analyst ratings, insider trades and the wider market | The code (`facts`, `look`) |
+| Collect prices, early prices, news, filings, earnings, analyst ratings, insider trades and the wider market | The code (`facts`, `look`) |
 | Forecast, plan, decide and write lessons | Claude, following [`ROUTINE.md`](ROUTINE.md) |
 | Know what is normal for the stock | [`BACKGROUND.md`](BACKGROUND.md), from 20 years of prices and a year of news |
 | Keep the limits, record trades, score forecasts and lessons | The code |
@@ -54,10 +54,12 @@ Claude cannot break these, because the code refuses:
 - `chart/history.json` holds past prices from the open dataset [yahoo-finance-data](https://huggingface.co/datasets/defeatbeta/yahoo-finance-data) and the events that moved them. It is kept with the chart page too.
 - `chart/lightweight-charts.js` draws the candles. It is [TradingView Lightweight Charts](https://github.com/tradingview/lightweight-charts) 5.3.0, copied unchanged under the Apache 2.0 licence in `chart/lightweight-charts.LICENSE`.
 
-Public bets come from [StockTwits](https://stocktwits.com). The robot counts the bullish and bearish tags and never reads the text. Prices, news and company data come from [Finnhub](https://finnhub.io). Only `robot/finnhub.py` knows about it, so another source can replace it.
+Public bets and early prices come from [StockTwits](https://stocktwits.com). The robot uses the bullish or bearish tag of each post and the price that StockTwits puts on it, and never reads the text. Prices, news and company data come from [Finnhub](https://finnhub.io). Only `robot/finnhub.py` knows about it, so another source can replace it.
 
 ## Limitations
 
+- An early price needs a new post on StockTwits. First Solar had one on 8 of 15 mornings in December 2026, NVIDIA and Microsoft get many more posts.
+- Claude and its helper see early prices since 29 December 2026, and the simple rule does not. Beating the simple rule may therefore show only that early prices help.
 - Checks are about an hour apart, so Claude can miss sudden moves.
 - Fake trades happen at exactly the last price, with no fees. Real trades cost a little more.
 - Dividends are not counted.

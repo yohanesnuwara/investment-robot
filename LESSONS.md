@@ -26,12 +26,12 @@ No forecast has been scored yet.
 - **Where it comes from:** in the same study, ranges that should have held 80% of the time held only 67% for the next day.
 - **Evidence:** used in 0 forecasts. Against the helper without lessons: too early to tell.
 
-## L3. Be sure only when the news already shows a move
+## L3. Be sure only when the price has already moved
 
 - **Kind:** own mistake, expected
 - **Since:** 27 December 2026
-- **Lesson:** go to about 75 to 85% only if news from this morning says that the price is already clearly up or down before the open, or if there is big, clear news about the company. On all other mornings stay between 48 and 52. A nice story or a strong opinion is not enough.
-- **Where it comes from:** in the [practice on 2026](practice/README.md), a helper was right on 7 of 8 mornings with such news, and on 24 of 47 without it. A [study of five AI models](https://arxiv.org/abs/2612.04972) found them right 52% of the time, close to a coin flip.
+- **Lesson:** let the early price decide how sure to be, with the table in [`BACKGROUND.md`](BACKGROUND.md), and stay a little closer to 50 than it says because the market is not open yet. Big, clear news about the company from this morning also counts. Without either, stay between 48 and 52. A nice story or a strong opinion is not enough.
+- **Where it comes from:** in the [practice on 2026](practice/README.md), a helper was right on 7 of 8 mornings when the news showed an early move, and on 24 of 47 without it. A [study of five AI models](https://arxiv.org/abs/2612.04972) found them right 52% of the time, close to a coin flip.
 - **Evidence:** used in 0 forecasts. Against the helper without lessons: too early to tell.
 
 ## L4. Check when a news story really happened

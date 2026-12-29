@@ -116,8 +116,8 @@ class Finnhub:
             return {"from": today - timedelta(days=days)}
 
         parts = {
-            "today": lambda: self._today(symbol),
-            "other_markets_today_pct": lambda: {
+            "last_trading_day": lambda: self._last_trading_day(symbol),
+            "other_markets_that_day_pct": lambda: {
                 f"{s} ({what})": self._get("/quote", symbol=s)["dp"] for s, what in COMPARE_WITH.items()
             },
             "figures": lambda: self._figures(symbol),
@@ -154,9 +154,18 @@ class Finnhub:
                 found[name] = f"not available: {e!r}"
         return found
 
-    def _today(self, symbol):
+    def _last_trading_day(self, symbol):
+        """Today once the market has opened, and the trading day before until then."""
         q = self._get("/quote", symbol=symbol)
-        return {"change_pct": q["dp"], "open": q["o"], "high": q["h"], "low": q["l"], "previous_close": q["pc"]}
+        return {
+            "date": from_unix(q["t"]).astimezone(NEW_YORK).date(),
+            "change_pct": q["dp"],
+            "open": q["o"],
+            "high": q["h"],
+            "low": q["l"],
+            "last_price": q["c"],
+            "close_before": q["pc"],
+        }
 
     def _figures(self, symbol):
         m = self._get("/stock/metric", symbol=symbol, metric="all")["metric"]
