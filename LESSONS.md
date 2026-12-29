@@ -7,7 +7,16 @@ What Claude has learned from its own forecasts and decisions, and from helpers w
 Every morning four forecasters say where each stock will close that day. In the last two columns, lower is better.
 
 <!-- score -->
-No forecast has been scored yet.
+| Who | Forecasts | Direction right | Inside the range | Chance error | Range error |
+|---|---|---|---|---|---|
+| Claude, with the lessons | 3 | 1 of 2 | 3 of 3 | 0.25 | 7.0 |
+| A helper without the lessons | 3 | 1 of 3 | 3 of 3 | 0.258 | 6.43 |
+| What other people bet on | 3 | 2 of 3 | 3 of 3 | 0.34 | 6.17 |
+| A simple rule | 3 | 1 of 2 | 3 of 3 | 0.247 | 9.13 |
+
+- Claude against "a helper without the lessons", same 3 forecasts: too early to tell.
+- Claude against "what other people bet on", same 3 forecasts: too early to tell.
+- Claude against "a simple rule", same 3 forecasts: too early to tell.
 <!-- end of score -->
 
 ## L1. Do not follow yesterday's move
@@ -24,7 +33,7 @@ No forecast has been scored yet.
 - **Since:** 27 December 2026
 - **Lesson:** start from the simple rule's range. Make it narrower only for a strong reason, and wider when earnings or another known event falls on that day.
 - **Where it comes from:** in the same study, ranges that should have held 80% of the time held only 67% for the next day.
-- **Evidence:** used in 0 forecasts. Against the helper without lessons: too early to tell.
+- **Evidence:** used in 3 forecasts. Direction right 1 of 2, inside the range 3 of 3. Against the helper without lessons: too early to tell.
 
 ## L3. Be sure only when the price has already moved
 
@@ -32,7 +41,7 @@ No forecast has been scored yet.
 - **Since:** 27 December 2026
 - **Lesson:** let the early price decide how sure to be, with the table in [`BACKGROUND.md`](BACKGROUND.md), and stay a little closer to 50 than it says because the market is not open yet. Big, clear news about the company from this morning also counts. Without either, stay between 48 and 52. A nice story or a strong opinion is not enough.
 - **Where it comes from:** in the [practice on 2026](practice/README.md), a helper was right on 7 of 8 mornings when the news showed an early move, and on 24 of 47 without it. A [study of five AI models](https://arxiv.org/abs/2612.04972) found them right 52% of the time, close to a coin flip.
-- **Evidence:** used in 0 forecasts. Against the helper without lessons: too early to tell.
+- **Evidence:** used in 3 forecasts. Direction right 1 of 2, inside the range 3 of 3. Against the helper without lessons: too early to tell.
 
 ## L4. Check when a news story really happened
 
@@ -56,7 +65,7 @@ No forecast has been scored yet.
 - **Since:** 27 December 2026
 - **Lesson:** a higher rating or price target can help for a day. It is no reason to buy, and neither is good news that everybody has already read.
 - **Where it comes from:** two weeks after 7 higher ratings, the price was lower in 5 cases. Two purchases on good news both lost money. The stock was falling for much of that time, which explains part of it.
-- **Evidence:** used in 0 forecasts. Against the helper without lessons: too early to tell.
+- **Evidence:** used in 1 forecast. Direction right 0 of 0, inside the range 1 of 1. Against the helper without lessons: too early to tell.
 
 ## L7. After a big fall, do not hurry to sell or to buy
 
