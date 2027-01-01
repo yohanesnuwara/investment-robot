@@ -9,14 +9,14 @@ Every morning four forecasters say where each stock will close that day. In the 
 <!-- score -->
 | Who | Forecasts | Direction right | Inside the range | Chance error | Range error |
 |---|---|---|---|---|---|
-| Claude, with the lessons | 9 | 2 of 7 | 9 of 9 | 0.272 | 6.66 |
-| A helper without the lessons | 9 | 3 of 9 | 9 of 9 | 0.274 | 6.14 |
-| What other people bet on | 9 | 3 of 9 | 9 of 9 | 0.309 | 6.24 |
-| A simple rule | 9 | 2 of 6 | 9 of 9 | 0.259 | 9.07 |
+| Claude, with the lessons | 12 | 4 of 10 | 12 of 12 | 0.252 | 6.52 |
+| A helper without the lessons | 12 | 5 of 12 | 12 of 12 | 0.254 | 5.96 |
+| What other people bet on | 12 | 5 of 12 | 12 of 12 | 0.284 | 6.19 |
+| A simple rule | 12 | 2 of 8 | 12 of 12 | 0.263 | 9.02 |
 
-- Claude against "a helper without the lessons", same 9 forecasts: too early to tell.
-- Claude against "what other people bet on", same 9 forecasts: too early to tell.
-- Claude against "a simple rule", same 9 forecasts: too early to tell.
+- Claude against "a helper without the lessons", same 12 forecasts: too early to tell.
+- Claude against "what other people bet on", same 12 forecasts: too early to tell.
+- Claude against "a simple rule", same 12 forecasts: too early to tell.
 <!-- end of score -->
 
 ## L1. Do not follow yesterday's move
@@ -25,7 +25,7 @@ Every morning four forecasters say where each stock will close that day. In the 
 - **Since:** 27 December 2026
 - **Lesson:** a rise or fall yesterday is no reason by itself to expect more of the same today, or the opposite.
 - **Where it comes from:** over ten years, following yesterday's direction was right on 48 to 49% of days for First Solar, NVIDIA and Microsoft. A [study of five AI models](https://arxiv.org/abs/2612.04972) found that they do this without noticing.
-- **Evidence:** used in 0 forecasts. Against the helper without lessons: too early to tell.
+- **Evidence:** used in 1 forecast. Direction right 0 of 1, inside the range 1 of 1. Against the helper without lessons: too early to tell.
 
 ## L2. Make the range wide enough
 
@@ -33,7 +33,7 @@ Every morning four forecasters say where each stock will close that day. In the 
 - **Since:** 27 December 2026
 - **Lesson:** start from the simple rule's range. Make it narrower only for a strong reason, and wider when earnings or another known event falls on that day.
 - **Where it comes from:** in the same study, ranges that should have held 80% of the time held only 67% for the next day.
-- **Evidence:** used in 9 forecasts. Direction right 2 of 7, inside the range 9 of 9. Against the helper without lessons: too early to tell.
+- **Evidence:** used in 12 forecasts. Direction right 4 of 10, inside the range 12 of 12. Against the helper without lessons: too early to tell.
 
 ## L3. Be sure only when the price has already moved
 
@@ -41,7 +41,7 @@ Every morning four forecasters say where each stock will close that day. In the 
 - **Since:** 27 December 2026
 - **Lesson:** let the early price decide how sure to be, with the table in [`BACKGROUND.md`](BACKGROUND.md), and stay a little closer to 50 than it says because the market is not open yet. Big, clear news about the company from this morning also counts. Without either, stay between 48 and 52. A nice story or a strong opinion is not enough.
 - **Where it comes from:** in the [practice on 2026](practice/README.md), a helper was right on 7 of 8 mornings when the news showed an early move, and on 24 of 47 without it. A [study of five AI models](https://arxiv.org/abs/2612.04972) found them right 52% of the time, close to a coin flip.
-- **Evidence:** used in 9 forecasts. Direction right 2 of 7, inside the range 9 of 9. Against the helper without lessons: too early to tell.
+- **Evidence:** used in 12 forecasts. Direction right 4 of 10, inside the range 12 of 12. Against the helper without lessons: too early to tell.
 
 ## L4. Check when a news story really happened
 
